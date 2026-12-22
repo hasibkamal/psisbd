@@ -1,44 +1,36 @@
-import { MagnifyingGlassIcon } from '@heroicons/react/20/solid';
-import {
-    SignalIcon,
-    CameraIcon,
-    ShoppingCartIcon,
-} from '@heroicons/react/24/outline';
-import { Link, router, usePage } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
-import { FiMail, FiAlignLeft, FiUser } from 'react-icons/fi';
+import { Link, usePage } from '@inertiajs/react';
+import { ArrowRight, Mail, Menu, Phone, Zap } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import HeaderBottom from '@/Core/Frontend/components/Header/HeaderBottom';
-import ProfileDropDown from '@/Core/Frontend/components/Header/ProfileDropDown';
-import SearchInput from '@/Core/Frontend/components/Header/SearchInput';
 import ImageWithFallback from '@/Core/Frontend/components/ImageWithFallback';
 import PagesDrawer from '@/Core/Frontend/components/PagesDrawer';
 import { getShowingCategory } from '@/Core/Frontend/services/CategoryService';
-import { useCartStore } from '@/Core/Frontend/stores/useCartStore';
 import type { Category } from '@/Core/Frontend/types';
-import CartDrawer from '@/Modules/CMS/frontend/components/cart/CartDrawer';
-import { login } from '@/routes';
+import { cn } from '@/Core/Frontend/utils/cn';
+
+const DEFAULT_LOGO = '/images/Website.webp';
+
+/** Scroll distance after which the header bar gains its shadow. */
+const COMPACT_AFTER = 24;
+
+interface SiteConfiguration {
+    logo?: string | null;
+    phone?: string | null;
+    email?: string | null;
+}
 
 export function HeaderTop() {
     const [categories, setCategories] = useState<Category[]>([]);
     const [categoryError, setCategoryError] = useState<string | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [mobileSearch, setMobileSearch] = useState('');
-    const [openCartDrawer, setOpenCartDrawer] = useState<boolean>(false);
-    const [isHydrated, setIsHydrated] = useState<boolean>(false);
-    const { totalItems } = useCartStore();
-    const { auth, configuration } = usePage<{
-        configuration?: { configuration: { logo: string | null } };
+    const [scrolled, setScrolled] = useState(false);
+    const progressRef = useRef<HTMLSpanElement>(null);
+    const { configuration } = usePage<{
+        configuration?: { configuration?: SiteConfiguration };
     }>().props;
 
-    const profileLabel = auth.user
-        ? auth.user.name?.split(' ')[0] || 'Account'
-        : 'Sign in';
-
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setIsHydrated(true);
-    }, []);
+    const site = configuration?.configuration;
 
     useEffect(() => {
         getShowingCategory().then((catResult) => {
@@ -47,199 +39,152 @@ export function HeaderTop() {
         });
     }, []);
 
-    const siteLogo = configuration?.configuration?.logo;
-    const logoSrc = siteLogo ? `/storage/${siteLogo}` : undefined;
-    const cartAriaLabel = isHydrated ? `Cart with ${totalItems} items` : 'Cart';
+    // Shadow state + the scroll-progress line under the bar. The line is
+    // written straight to the DOM so scrolling doesn't re-render the header.
+    useEffect(() => {
+        let frame = 0;
 
-    const handleMobileSearch = (e: React.SyntheticEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        router.get('/products', mobileSearch ? { search: mobileSearch } : {}, {
-            preserveState: false,
-        });
-        setMobileSearch('');
-    };
+        const update = () => {
+            frame = 0;
+            const { scrollY, innerHeight } = window;
+            const scrollable =
+                document.documentElement.scrollHeight - innerHeight;
 
-    const toggleCartDrawer = () => setOpenCartDrawer((prev) => !prev);
+            setScrolled(scrollY > COMPACT_AFTER);
+
+            if (progressRef.current) {
+                progressRef.current.style.transform = `scaleX(${scrollable > 0 ? Math.min(scrollY / scrollable, 1) : 0})`;
+            }
+        };
+
+        const onScroll = () => {
+            if (!frame) {
+                frame = requestAnimationFrame(update);
+            }
+        };
+
+        update();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll);
+
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('resize', onScroll);
+        };
+    }, []);
+
+    // Until a logo is uploaded in the admin configuration, show the bundled brand logo.
+    const logoSrc = site?.logo ? `/storage/${site.logo}` : DEFAULT_LOGO;
 
     return (
-        <div className="sticky top-0 z-40 w-full">
-            <CartDrawer open={openCartDrawer} setOpen={setOpenCartDrawer} />
+        <>
+            {/* ── Contact strip (desktop) — scrolls away; only the bar below sticks.
+                Nothing here changes height on scroll, so scroll anchoring can't make it jitter. ── */}
+            <div className="hidden bg-primary-950 text-white/70 lg:block">
+                <div className="mx-auto flex h-10 max-w-screen-2xl items-center justify-between gap-6 px-8 text-xs xl:px-10">
+                    <p className="flex items-center gap-2 tracking-wide">
+                        <Zap className="h-3.5 w-3.5 fill-electric-400/30 text-electric-400" />
+                        Supply · Service · Consultancy · Installation
+                    </p>
 
-            {/* ── Mobile header (< md) ── */}
-            <div className="border-b border-gray-200 bg-white shadow-sm md:hidden">
-                {/* Row 1: hamburger | logo centered | cart + profile */}
-                <div className="relative flex h-14 items-center justify-between px-4">
-                    <button
-                        type="button"
-                        aria-label="Open menu"
-                        onClick={() => setDrawerOpen(true)}
-                        className="shrink-0 cursor-pointer text-gray-700 transition-colors hover:text-primary"
-                    >
-                        <FiAlignLeft className="h-6 w-6" />
-                    </button>
+                    <div className="flex items-center gap-6">
+                        {site?.phone && (
+                            <a
+                                href={`tel:${site.phone.replace(/\s/g, '')}`}
+                                className="flex items-center gap-1.5 transition-colors hover:text-white"
+                            >
+                                <Phone className="h-3.5 w-3.5 text-electric-400" />
+                                {site.phone}
+                            </a>
+                        )}
+                        {site?.email && (
+                            <a
+                                href={`mailto:${site.email}`}
+                                className="flex items-center gap-1.5 transition-colors hover:text-white"
+                            >
+                                <Mail className="h-3.5 w-3.5 text-electric-400" />
+                                {site.email}
+                            </a>
+                        )}
+                        {!site?.phone && !site?.email && (
+                            <Link
+                                href="/contact"
+                                className="flex items-center gap-1.5 transition-colors hover:text-white"
+                            >
+                                Talk to an engineer
+                                <ArrowRight className="h-3.5 w-3.5 text-electric-400" />
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            </div>
 
+            {/* ── Main bar ── */}
+            <header
+                className={cn(
+                    'sticky top-0 z-40 w-full border-b bg-white/90 backdrop-blur-md transition-shadow duration-300 supports-backdrop-filter:bg-white/80',
+                    scrolled
+                        ? 'border-gray-200/80 shadow-lg shadow-primary-950/[0.06]'
+                        : 'border-gray-200/60',
+                )}
+            >
+                <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-20 lg:gap-8 lg:px-8 xl:px-10">
+                    {/* Logo */}
                     <Link
                         href="/"
-                        className="absolute left-1/2 flex -translate-x-1/2 items-center"
+                        aria-label="Power Strike Industrial Solution — Home"
+                        className="flex shrink-0 items-center"
                     >
                         <ImageWithFallback
-                            className="h-10 w-auto max-w-36 object-contain"
+                            className="h-10 w-auto max-w-36 object-contain group-hover:scale-100 sm:max-w-40 lg:h-12 lg:max-w-48"
                             src={logoSrc}
-                            alt="logo"
+                            fallback={DEFAULT_LOGO}
+                            alt="Power Strike Industrial Solution"
                         />
                     </Link>
 
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="button"
-                            aria-label={cartAriaLabel}
-                            onClick={toggleCartDrawer}
-                            className="relative shrink-0 cursor-pointer text-gray-700 transition-colors hover:text-primary focus:outline-none"
-                        >
-                            {isHydrated && totalItems > 0 && (
-                                <span className="absolute -top-1.5 -right-1.5 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-electric-500 px-1 text-[10px] leading-none font-semibold text-primary-950 tabular-nums">
-                                    {totalItems}
-                                </span>
-                            )}
-                            <ShoppingCartIcon className="h-6 w-6" />
-                        </button>
-                        <ProfileDropDown />
-                    </div>
-                </div>
+                    {/* Desktop menu */}
+                    <HeaderBottom />
 
-                {/* Row 2: search bar */}
-                <form onSubmit={handleMobileSearch} className="px-4 pb-3">
-                    <div className="flex h-10 items-center gap-2.5 rounded-full bg-gray-100 px-4">
-                        <MagnifyingGlassIcon className="h-4 w-4 shrink-0 text-gray-400" />
-                        <input
-                            type="text"
-                            value={mobileSearch}
-                            onChange={(e) => setMobileSearch(e.target.value)}
-                            placeholder="Search Products"
-                            className="flex-1 bg-transparent text-sm text-gray-700 outline-none placeholder:text-gray-400"
-                        />
-                        <button
-                            type="button"
-                            aria-label="Search by image"
-                            className="shrink-0 cursor-pointer text-gray-400 transition-colors hover:text-gray-600"
+                    {/* Actions */}
+                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                        <Link
+                            href="/contact"
+                            className="group hidden min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white shadow-md shadow-primary/20 transition-all duration-300 hover:bg-primary-700 hover:shadow-lg hover:shadow-primary/30 sm:inline-flex"
                         >
-                            <CameraIcon className="h-4 w-4" />
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            {/* ── Tablet / Desktop header (md+) ── */}
-            <header className="hidden border-b border-gray-200 bg-white shadow-sm md:block">
-                <div className="mx-auto max-w-screen-2xl px-6 lg:px-8">
-                    <div className="flex h-16 items-center gap-4 lg:h-19 lg:gap-6">
-                        {/* Logo */}
-                        <Link href="/" className="flex shrink-0 items-center">
-                            <ImageWithFallback
-                                className="h-11 w-auto max-w-40 object-contain lg:h-12 lg:max-w-48"
-                                src={logoSrc}
-                                alt="logo"
-                            />
+                            Get a Quote
+                            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
                         </Link>
 
-                        {/* Search */}
-                        <div className="min-w-0 flex-1">
-                            <SearchInput />
-                        </div>
-
-                        {/* Right actions */}
-                        <div className="flex shrink-0 items-center gap-4 lg:gap-7">
-                            {/* RFQ – lg+ only */}
-                            <Link
-                                href="/rfqs/create"
-                                className="hidden flex-col items-center gap-1 text-primary transition-colors hover:text-primary/80 lg:flex"
-                            >
-                                <span className="flex h-8 items-center justify-center">
-                                    <SignalIcon className="h-6 w-6" />
-                                </span>
-                                <span className="text-xs font-medium whitespace-nowrap xl:text-sm">
-                                    Post My RFQ
-                                </span>
-                            </Link>
-
-                            {/* Inquiry */}
-                            <Link
-                                href="/inquiries/create"
-                                className="flex flex-col items-center gap-1 text-gray-600 transition-colors hover:text-primary"
-                            >
-                                <span className="flex h-8 items-center justify-center">
-                                    <FiMail className="h-6 w-6" />
-                                </span>
-                                <span className="hidden text-xs font-medium lg:block xl:text-sm">
-                                    Inquiry
-                                </span>
-                            </Link>
-
-                            {/* Cart */}
-                            <button
-                                type="button"
-                                aria-label={cartAriaLabel}
-                                onClick={toggleCartDrawer}
-                                className="flex cursor-pointer flex-col items-center gap-1 text-gray-600 transition-colors hover:text-primary focus:outline-none"
-                            >
-                                <span className="flex h-8 items-center justify-center">
-                                    <span className="relative shrink-0">
-                                        {isHydrated && totalItems > 0 && (
-                                            <span className="absolute top-0 -right-1 z-10 inline-flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 transform items-center justify-center rounded-full bg-electric-500 p-1 text-xs leading-none font-semibold text-primary-950">
-                                                {totalItems}
-                                            </span>
-                                        )}
-                                        <ShoppingCartIcon
-                                            className="h-6 w-6"
-                                            aria-hidden="true"
-                                        />
-                                    </span>
-                                </span>
-                                <span className="hidden text-xs font-medium lg:block xl:text-sm">
-                                    Cart
-                                </span>
-                            </button>
-
-                            {/* Profile */}
-                            {auth.user ? (
-                                <div className="flex flex-col items-center gap-1 text-gray-600">
-                                    <span className="flex h-8 items-center justify-center">
-                                        <ProfileDropDown />
-                                    </span>
-                                    <span className="hidden max-w-24 truncate text-xs font-medium lg:block xl:text-sm">
-                                        {profileLabel}
-                                    </span>
-                                </div>
-                            ) : (
-                                <Link
-                                    href={login()}
-                                    className="flex flex-col items-center gap-1 text-gray-600 transition-colors hover:text-primary"
-                                >
-                                    <span className="flex h-8 items-center justify-center">
-                                        <FiUser
-                                            className="h-6 w-6"
-                                            aria-hidden="true"
-                                        />
-                                    </span>
-                                    <span className="hidden text-xs font-medium lg:block xl:text-sm">
-                                        {profileLabel}
-                                    </span>
-                                </Link>
-                            )}
-                        </div>
+                        <button
+                            type="button"
+                            aria-label="Open menu"
+                            aria-expanded={drawerOpen}
+                            onClick={() => setDrawerOpen(true)}
+                            className="grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-primary-950 text-white transition-colors hover:bg-primary-800 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none lg:hidden"
+                        >
+                            <Menu className="h-5 w-5" />
+                        </button>
                     </div>
                 </div>
+
+                {/* Scroll progress — a live "power line" along the bar's lower edge. */}
+                <span
+                    ref={progressRef}
+                    aria-hidden="true"
+                    style={{ transform: 'scaleX(0)' }}
+                    className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-gradient-to-r from-primary via-primary-400 to-electric-400"
+                />
             </header>
 
-            <HeaderBottom />
-
-            {/* Mobile navigation drawer */}
+            {/* Menu drawer (below lg) */}
             <PagesDrawer
                 open={drawerOpen}
                 setOpen={setDrawerOpen}
                 categories={categories}
                 categoryError={categoryError}
             />
-        </div>
+        </>
     );
 }

@@ -4,14 +4,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Fragment, useMemo, useRef, useState } from 'react';
 
 // internal imports
-import {
-    FiCheck,
-    FiChevronRight,
-    FiFileText,
-    FiList,
-    FiPlus,
-} from 'react-icons/fi';
-import useProductAction from '@/Core/Frontend/composables/useProductAction';
+import { FiCheck, FiChevronRight, FiFileText, FiList } from 'react-icons/fi';
 import { buildCategoryProductsUrl } from '@/Core/Frontend/utils/productLinks';
 import { tableWidthToMinWidth } from '@/Core/Shared/utils/rich-text';
 import ProductCard from '@/Modules/Product/frontend/components/products/ProductCard';
@@ -87,7 +80,7 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
     product,
     relatedProducts,
 }) => {
-    const { image, handleAddToCart } = useProductAction({ product });
+    const image = product.image_url ?? '';
 
     // WhatsApp's click-to-chat link needs the number in international format, digits only.
     const whatsappNumber = (
@@ -268,17 +261,6 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
                                         alt={product.name}
                                         className="xl:120 aspect-square w-full object-cover lg:aspect-auto lg:h-100 xl:h-120 2xl:h-128"
                                     />
-                                    {/* Compare */}
-                                    <button
-                                        type="button"
-                                        onClick={() => handleAddToCart(1)}
-                                        className="group absolute bottom-3 left-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-primary bg-white py-1.5 pr-3 pl-1.5 text-xs font-medium text-primary shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:shadow-primary/25 active:translate-y-0 active:scale-[0.98]"
-                                    >
-                                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white">
-                                            <FiPlus className="h-3 w-3 transition-transform duration-300 group-hover:rotate-90" />
-                                        </span>
-                                        Add to Cart to compare
-                                    </button>
                                 </div>
                             </div>
                         </div>

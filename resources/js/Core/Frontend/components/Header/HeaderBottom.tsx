@@ -1,170 +1,78 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
-//internal import
-import { ChevronDownIcon, Headphones, Info, ShieldCheck } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
-import type { Category } from '@/Core/Frontend/types';
-import { buildCategoryProductsUrl } from '@/Core/Frontend/utils/productLinks';
+import { isNavItemActive, mainNavItems } from '@/Core/Frontend/navigation';
+import { cn } from '@/Core/Frontend/utils/cn';
 
-interface CategoryMenuItem {
-    id: number;
-    name: string;
-    slug: string;
-    image: string | null;
-    children: CategoryMenuItem[];
+interface Highlight {
+    left: number;
+    width: number;
 }
 
-const SIDEBAR_LIMIT = 15;
-
-interface CategoryMenuProps {
-    categories?: Category[];
-    categoryError?: string | null;
-}
-
-function CategoryMenu({ categories = [], categoryError }: CategoryMenuProps) {
-    const [isOpen, setIsOpen] = useState(false);
-    const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    const openMenu = useCallback(() => {
-        if (closeTimer.current) {
-            clearTimeout(closeTimer.current);
-        }
-
-        setIsOpen(true);
-    }, []);
-
-    const closeMenu = useCallback(() => {
-        closeTimer.current = setTimeout(() => setIsOpen(false), 120);
-    }, []);
-
-    const cancelClose = useCallback(() => {
-        if (closeTimer.current) {
-            clearTimeout(closeTimer.current);
-        }
-    }, []);
-
-    const sidebarCats = categories.slice(0, SIDEBAR_LIMIT);
-    const hasMore = categories.length > SIDEBAR_LIMIT;
-
-    const catName = (cat: Category) =>
-        String(cat.name ?? '') || (cat.name as string);
-
-    return (
-        <div
-            className="relative"
-            onMouseEnter={openMenu}
-            onMouseLeave={closeMenu}
-        >
-            {/* Trigger */}
-            <button className="inline-flex cursor-pointer items-center gap-1.5 py-2 text-xs font-semibold text-foreground transition-colors hover:text-primary focus:outline-none xl:text-sm">
-                <span>Popular Categories</span>
-                <ChevronDownIcon
-                    className={`ml-0.5 h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-                />
-            </button>
-
-            {/* Dropdown — plain category list */}
-            {isOpen && (
-                <div
-                    className="absolute top-full left-0 z-50 w-60 rounded-sm border border-gray-200 bg-white py-1 shadow-xl"
-                    onMouseEnter={cancelClose}
-                    onMouseLeave={closeMenu}
-                >
-                    {categoryError ? (
-                        <p className="px-4 py-3 text-sm text-red-500">
-                            {categoryError}
-                        </p>
-                    ) : (
-                        <>
-                            {sidebarCats.map((cat) => (
-                                <Link
-                                    key={cat.id}
-                                    href={buildCategoryProductsUrl({
-                                        categorySlug: cat.slug,
-                                    })}
-                                    className="block truncate px-4 py-2 text-[13px] text-gray-700 transition-colors hover:bg-gray-50 hover:text-primary"
-                                >
-                                    {catName(cat)}
-                                </Link>
-                            ))}
-                            {hasMore && (
-                                <Link
-                                    href="/products"
-                                    className="mt-1 block border-t border-gray-100 px-4 py-2 pt-2 text-[13px] text-primary hover:underline"
-                                >
-                                    More Categories &gt;
-                                </Link>
-                            )}
-                        </>
-                    )}
-                </div>
-            )}
-        </div>
-    );
-}
-
+/**
+ * Desktop main menu (lg and up), rendered inside the header bar. A soft pill
+ * glides to whichever item is hovered or focused; the current page keeps a
+ * teal marker. Smaller screens get the same items in `PagesDrawer`.
+ */
 const HeaderBottom = () => {
-    const { categoryMenu = [] } = usePage<{
-        categoryMenu?: CategoryMenuItem[];
-    }>().props;
+    const { url } = usePage();
+    const [highlight, setHighlight] = useState<Highlight | null>(null);
 
-    const categories: Category[] = categoryMenu.map((category) => ({
-        id: category.id,
-        name: category.name,
-        slug: category.slug,
-        image: category.image ?? undefined,
-        children: category.children.map((child) => ({
-            id: child.id,
-            name: child.name,
-            slug: child.slug,
-            image: child.image ?? undefined,
-        })),
-    }));
+    const moveHighlight = (element: HTMLElement) =>
+        setHighlight({ left: element.offsetLeft, width: element.offsetWidth });
 
     return (
-        <div
-            suppressHydrationWarning
-            className="hidden bg-white text-foreground shadow-sm lg:flex xl:flex"
+        <nav
+            aria-label="Main"
+            onMouseLeave={() => setHighlight(null)}
+            className="relative hidden items-center lg:flex"
         >
-            <div className="mx-auto flex h-12 w-full max-w-screen-2xl items-center justify-between px-3 sm:px-8">
-                {/* Left nav links */}
-                <nav className="flex items-center gap-6">
-                    {categories.length > 0 && (
-                        <CategoryMenu categories={categories} />
-                    )}
-                </nav>
+            {/* Hover pill */}
+            <span
+                aria-hidden="true"
+                style={{
+                    transform: `translateX(${highlight?.left ?? 0}px)`,
+                    width: highlight?.width ?? 0,
+                }}
+                className={cn(
+                    'absolute top-1/2 left-0 h-10 -translate-y-1/2 rounded-full bg-primary/[0.07] transition-all duration-300 ease-out motion-reduce:transition-none',
+                    highlight ? 'opacity-100' : 'opacity-0',
+                )}
+            />
 
-                {/* Right nav links. Headphones/ShieldCheck are bottom-heavy and overhang the
-                    label's baseline when box-centered, so they read as sitting low;
-                    -translate-y-px rests their bottoms on the baseline. Info takes the same
-                    shift so all three icons sit on one line. */}
-                <nav className="flex items-center gap-6">
-                    <Link
-                        href="/about"
-                        className="inline-flex items-center gap-1.5 py-2 text-xs font-semibold text-foreground transition-colors hover:text-primary xl:text-sm"
-                    >
-                        <Info className="h-4 w-4 shrink-0 -translate-y-px" />
-                        <span>About Us</span>
-                    </Link>
+            {mainNavItems.map((item) => {
+                const active = isNavItemActive(item.href, url);
 
+                return (
                     <Link
-                        href="/help"
-                        className="inline-flex items-center gap-1.5 py-2 text-xs font-semibold text-foreground transition-colors hover:text-primary xl:text-sm"
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? 'page' : undefined}
+                        onMouseEnter={(event) =>
+                            moveHighlight(event.currentTarget)
+                        }
+                        onFocus={(event) => moveHighlight(event.currentTarget)}
+                        onBlur={() => setHighlight(null)}
+                        className={cn(
+                            'relative z-10 flex h-10 items-center rounded-full px-3.5 text-[15px] font-medium whitespace-nowrap transition-colors duration-200 xl:px-4',
+                            active
+                                ? 'text-primary'
+                                : 'text-gray-600 hover:text-primary-800',
+                        )}
                     >
-                        <Headphones className="h-4 w-4 shrink-0 -translate-y-px" />
-                        <span>Help</span>
+                        {item.name}
+                        {/* Current-page marker */}
+                        <span
+                            aria-hidden="true"
+                            className={cn(
+                                'absolute bottom-0.5 left-1/2 h-1 -translate-x-1/2 rounded-full bg-electric-500 transition-all duration-300',
+                                active ? 'w-4 opacity-100' : 'w-0 opacity-0',
+                            )}
+                        />
                     </Link>
-
-                    <Link
-                        href="/privacy-policy"
-                        className="inline-flex items-center gap-1.5 py-2 text-xs font-semibold text-foreground transition-colors hover:text-primary xl:text-sm"
-                    >
-                        <ShieldCheck className="h-4 w-4 shrink-0 -translate-y-px" />
-                        <span>Privacy Policy</span>
-                    </Link>
-                </nav>
-            </div>
-        </div>
+                );
+            })}
+        </nav>
     );
 };
 

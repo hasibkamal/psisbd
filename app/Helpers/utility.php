@@ -2,8 +2,10 @@
 
 use App\Modules\CMS\Models\Configuration;
 use App\Modules\Product\Enums\ProductStatus;
+use App\Modules\Product\Enums\ServiceStatus;
 use App\Modules\Product\Models\Product;
 use App\Modules\Product\Models\ProductCategory;
+use App\Modules\Product\Models\Service;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Mpdf\HTMLParserMode;
@@ -274,6 +276,23 @@ if (! function_exists('configuration')) {
                         'name' => $product->name,
                         'slug' => $product->slug,
                         'image' => $product->image ? Storage::url($product->image) : null,
+                    ])
+                    ->values()
+                    ->all(),
+
+                // Footer services list; ServiceObserver clears this cache when a service changes.
+                'services' => Service::query()
+                    ->status(ServiceStatus::Published)
+                    ->withoutArchived()
+                    ->orderByDesc('is_featured')
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->limit(6)
+                    ->get()
+                    ->map(fn ($service) => [
+                        'id' => $service->id,
+                        'name' => $service->name,
+                        'slug' => $service->slug,
                     ])
                     ->values()
                     ->all(),
