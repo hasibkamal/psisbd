@@ -42,6 +42,15 @@ export function useProductFilters({ filters }: UseProductFiltersOptions) {
         );
     };
 
+    /** Runs the search straight away (Enter key, clearing a chip), cancelling any pending debounce. */
+    const submitSearch = (search: string) => {
+        if (searchDebounce.current) {
+            clearTimeout(searchDebounce.current);
+        }
+
+        visit({ search: search || undefined });
+    };
+
     const setFilter = (key: 'category', value: string) =>
         visit({ [key]: value || undefined });
 
@@ -55,5 +64,5 @@ export function useProductFilters({ filters }: UseProductFiltersOptions) {
             { preserveState: true, preserveScroll: true, replace: true },
         );
 
-    return { setSearch, setFilter, setSort, clearFilters };
+    return { setSearch, submitSearch, setFilter, setSort, clearFilters };
 }

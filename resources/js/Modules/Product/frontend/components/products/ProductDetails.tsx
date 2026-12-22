@@ -1,10 +1,17 @@
-import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    ArrowRight,
+    Check,
+    ChevronRight,
+    Lightbulb,
+    MessageSquareText,
+    Package,
+    Phone,
+    Wrench,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { createElement, useMemo, useState } from 'react';
 
-import { Fragment, useMemo, useRef, useState } from 'react';
-
-// internal imports
-import { FiCheck, FiChevronRight, FiFileText, FiList } from 'react-icons/fi';
 import { buildCategoryProductsUrl } from '@/Core/Frontend/utils/productLinks';
 import { tableWidthToMinWidth } from '@/Core/Shared/utils/rich-text';
 import ProductCard from '@/Modules/Product/frontend/components/products/ProductCard';
@@ -45,22 +52,6 @@ type SpecRow = { label: string; value: string };
 const RICH_TEXT_CLASSES =
     'min-w-0 overflow-x-auto text-sm leading-7 wrap-break-word text-muted-foreground [&_a]:text-primary [&_a]:underline [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:border-primary/40 [&_blockquote]:pl-4 [&_blockquote]:italic [&_figure]:my-4 [&_h1]:mt-6 [&_h1]:mb-3 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-foreground [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-foreground [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground [&_h4]:mt-4 [&_h4]:mb-2 [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-foreground [&_hr]:my-6 [&_hr]:border-border [&_iframe]:max-w-full [&_img]:my-4 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_li]:my-1 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-3 [&_strong]:font-semibold [&_strong]:text-foreground [&_.rte-table-scroll]:my-4 [&_.rte-table-scroll]:max-w-full [&_.rte-table-scroll]:overflow-x-auto [&_.rte-table-scroll]:overflow-y-hidden [&_table]:my-0 [&_table]:table-fixed [&_table]:w-full! [&_table]:rounded-lg [&_table]:border [&_table]:border-border [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_td_p]:my-0 [&_th]:border [&_th]:border-border [&_th]:bg-muted/50 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_th]:text-foreground [&_th_p]:my-0 [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_li>p]:my-0 [&_h5]:mt-4 [&_h5]:mb-2 [&_h5]:text-sm [&_h5]:font-semibold [&_h5]:text-foreground [&_h6]:mt-4 [&_h6]:mb-2 [&_h6]:text-xs [&_h6]:font-semibold [&_h6]:tracking-wide [&_h6]:text-foreground [&_h6]:uppercase [&_code]:rounded-xs [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground [&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0 [&_ul[data-type=taskList]_li]:flex [&_ul[data-type=taskList]_li]:items-start [&_ul[data-type=taskList]_li]:gap-2 [&_ul[data-type=taskList]_li>label]:mt-1 [&_ul[data-type=taskList]_li>label]:select-none [&_ul[data-type=taskList]_li>div]:min-w-0 [&_ul[data-type=taskList]_li>div]:flex-1 [&_ul[data-type=taskList]_input]:pointer-events-none [&_ul[data-type=taskList]_input]:size-3.5 [&_ul[data-type=taskList]_input]:accent-primary [&>*:first-child]:mt-0';
 
-/** Hero blurb preview lengths: below `lg`, and from `lg` up. */
-const HERO_LIMIT_SMALL = 200;
-const HERO_LIMIT_LARGE = 250;
-
-/** Trims to `limit`, backing up to the last word boundary so the preview never cuts mid-word. */
-function truncate(text: string, limit: number): string {
-    if (text.length <= limit) {
-        return text;
-    }
-
-    const cut = text.slice(0, limit);
-    const lastSpace = cut.lastIndexOf(' ');
-
-    return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
-}
-
 /** The description is rich-text HTML; flatten it to plain text with paragraph breaks and "•" bullets. */
 function htmlToPlainText(html: string): string {
     return html
@@ -76,21 +67,64 @@ function htmlToPlainText(html: string): string {
         .trim();
 }
 
+const CONTACT_URL = '/contact';
+
+/** Engineering follow-ups offered under the specifications. */
+const SERVICE_LINKS: {
+    href: string;
+    title: string;
+    text: string;
+    icon: LucideIcon;
+}[] = [
+    {
+        href: '/services',
+        title: 'Engineering services',
+        text: 'Installation, commissioning and maintenance',
+        icon: Wrench,
+    },
+    {
+        href: '/consultations',
+        title: 'Consultations',
+        text: 'Audits, studies and expert advice',
+        icon: Lightbulb,
+    },
+];
+
+/** Shared eyebrow + heading for the sections below the top area. */
+function SectionHeading({
+    eyebrow,
+    title,
+    id,
+}: {
+    eyebrow: string;
+    title: string;
+    id: string;
+}) {
+    return (
+        <div>
+            <p className="text-xs font-semibold tracking-[0.14em] text-electric-600 uppercase">
+                {eyebrow}
+            </p>
+            <h2
+                id={id}
+                className="mt-2 text-2xl font-bold tracking-tight text-gray-900"
+            >
+                {title}
+            </h2>
+        </div>
+    );
+}
+
 const ProductDetails: React.FC<ProductDetailsProps> = ({
     product,
-    relatedProducts,
+    relatedProducts = [],
 }) => {
-    const image = product.image_url ?? '';
+    const phone = usePage<{
+        configuration?: { configuration?: { phone?: string | null } };
+    }>().props.configuration?.configuration?.phone;
 
-    /** Controlled so the hero's "Read more" can open the Description tab directly. */
-    const [activeTab, setActiveTab] = useState(0);
-    const tabsRef = useRef<HTMLDivElement | null>(null);
-
-    /** Jumps down to the Description tab; scroll-margin on the section clears the sticky header. */
-    const handleReadMore = () => {
-        setActiveTab(0);
-        tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
+    const [imageFailed, setImageFailed] = useState(false);
+    const showImage = Boolean(product.image_url) && !imageFailed;
 
     /** `specifications` is a JSON-cast column whose shape varies (and may be malformed in seed data) — parse defensively. */
     const specifications = useMemo((): SpecRow[] => {
@@ -160,28 +194,6 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
         return { paragraphs, bullets };
     }, [product.description]);
 
-    /*
-     * Preview the whole description, not just its first paragraph — that paragraph is
-     * often a handful of words ("General Purpose Drive"), which left the hero looking
-     * empty next to a Read more link. Flattened to one run of text so the character
-     * limits below cut at a predictable place.
-     */
-    const heroDescription = useMemo(
-        () =>
-            [...description.paragraphs, ...description.bullets]
-                .join(' ')
-                .replace(/\s+/g, ' ')
-                .trim(),
-        [description],
-    );
-
-    /** Only offer "Read more" when the preview actually cut something off. */
-    const showDescriptionReadMore = heroDescription.length > HERO_LIMIT_SMALL;
-
-    /* Between the two limits only the small-screen preview is cut, so on lg the button
-       would point at an identical paragraph — hide it there. */
-    const readMoreOnSmallOnly = heroDescription.length <= HERO_LIMIT_LARGE;
-
     /** Rich-text descriptions come straight from the admin editor; render the HTML when tags are present. */
     const isRichDescription = /<[a-z][^>]*>/i.test(
         String(product.description ?? ''),
@@ -193,311 +205,315 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
         typeof rawSpecifications === 'string' &&
         /<[a-z][^>]*>/i.test(rawSpecifications);
 
-    const eyebrow = product.category?.name ?? '';
+    const related = relatedProducts.slice(0, 6);
+    const categoryUrl = product.category
+        ? buildCategoryProductsUrl({ categorySlug: product.category.slug })
+        : '/products';
 
-    const crumbs = [
-        { label: 'Home', href: '/' },
-        ...(product.category
-            ? [
-                  {
-                      label: product.category.name,
-                      href: buildCategoryProductsUrl({
-                          categorySlug: product.category.slug,
-                      }),
-                  },
-              ]
-            : []),
-        { label: product.name, href: '' },
-    ];
+    const hasDescription =
+        isRichDescription ||
+        description.paragraphs.length > 0 ||
+        description.bullets.length > 0;
 
     return (
-        <>
-            <div className="bg-white px-0 pb-8 lg:pb-12">
-                <div className="container mx-auto max-w-screen-2xl px-3 sm:px-10">
-                    {/* Breadcrumb */}
-                    <nav className="hidden items-center py-4 md:flex lg:py-6">
-                        <ol className="flex w-full min-w-0 flex-wrap items-center gap-1 overflow-hidden">
-                            {crumbs.map((crumb, index) => (
-                                <Fragment key={crumb.label}>
-                                    {index > 0 && (
-                                        <li className="text-muted-foreground">
-                                            <FiChevronRight className="h-3 w-3" />
-                                        </li>
-                                    )}
-                                    <li className="min-w-0 text-[11px] font-bold tracking-widest wrap-anywhere uppercase">
-                                        {index === crumbs.length - 1 ? (
-                                            <span className="text-foreground">
-                                                {crumb.label}
-                                            </span>
-                                        ) : (
-                                            <Link
-                                                href={crumb.href}
-                                                className="text-muted-foreground transition-colors hover:text-primary"
-                                            >
-                                                {crumb.label}
-                                            </Link>
-                                        )}
-                                    </li>
-                                </Fragment>
-                            ))}
-                        </ol>
+        <div className="bg-background">
+            {/* ── Top: image + the product's own overview ── */}
+            <section className="border-b border-gray-200/70 bg-white">
+                <div className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10 xl:px-10">
+                    <nav
+                        aria-label="Breadcrumb"
+                        className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-gray-500"
+                    >
+                        <Link
+                            href="/"
+                            className="transition-colors hover:text-primary"
+                        >
+                            Home
+                        </Link>
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                        <Link
+                            href="/products"
+                            className="transition-colors hover:text-primary"
+                        >
+                            Products
+                        </Link>
+                        {product.category && (
+                            <>
+                                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                                <Link
+                                    href={categoryUrl}
+                                    className="transition-colors hover:text-primary"
+                                >
+                                    {product.category.name}
+                                </Link>
+                            </>
+                        )}
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                        <span
+                            aria-current="page"
+                            className="max-w-[16rem] truncate text-gray-900 sm:max-w-md"
+                        >
+                            {product.name}
+                        </span>
                     </nav>
 
-                    {/* Top: gallery + summary */}
-                    <div className="relative pt-6 md:pt-0 lg:grid lg:grid-cols-2 lg:grid-rows-1 lg:gap-x-10">
-                        {/* Gallery — fixed-height media panel on lg (independent of summary height); stacks naturally on smaller screens. Sticky offset clears the sticky site header. */}
-                        <div className="lg:sticky lg:top-36 lg:col-span-1 lg:row-end-1 lg:self-start">
-                            <div className="flex flex-col lg:flex-row lg:gap-3">
-                                <div className="relative min-w-0 overflow-hidden rounded-2xl border border-border bg-muted/20 lg:flex-1">
+                    <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
+                        {/* Media: stays in view on desktop while a long overview scrolls. */}
+                        <div className="lg:sticky lg:top-28 lg:col-span-6 lg:self-start">
+                            <div className="relative aspect-square overflow-hidden rounded-3xl bg-gradient-to-b from-gray-50 to-gray-100 ring-1 ring-gray-200/80 sm:aspect-[4/3]">
+                                {showImage ? (
                                     <img
-                                        src={image || '/placeholder.png'}
+                                        src={product.image_url ?? undefined}
                                         alt={product.name}
-                                        className="xl:120 aspect-square w-full object-cover lg:aspect-auto lg:h-100 xl:h-120 2xl:h-128"
+                                        onError={() => setImageFailed(true)}
+                                        className="h-full w-full object-contain p-8 sm:p-12"
                                     />
-                                </div>
+                                ) : (
+                                    <div
+                                        aria-hidden="true"
+                                        className="relative grid h-full w-full place-items-center"
+                                    >
+                                        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(1_50_138/0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgb(1_50_138/0.07)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)] bg-[size:40px_40px]" />
+                                        <div className="absolute top-1/2 left-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-electric-400/15 blur-3xl" />
+                                        <Package
+                                            strokeWidth={0.9}
+                                            className="relative h-28 w-28 text-primary/25 sm:h-36 sm:w-36"
+                                        />
+                                    </div>
+                                )}
+                                {product.is_featured && (
+                                    <span className="absolute top-4 left-4 rounded-full bg-electric-500 px-3 py-1 text-xs font-semibold tracking-wide text-primary-950 uppercase">
+                                        Featured
+                                    </span>
+                                )}
                             </div>
                         </div>
 
-                        {/* Summary */}
-                        <div className="z-10 mx-auto mt-6 w-full min-w-0 self-start lg:col-span-1 lg:mx-0 lg:mt-0 lg:max-w-none">
-                            {/* Eyebrow */}
-                            {eyebrow && (
-                                <p className="mb-2 flex min-w-0 items-center gap-2 text-[11px] font-bold tracking-widest wrap-anywhere text-primary uppercase">
-                                    <span className="h-1.5 w-1.5 shrink-0 bg-primary" />
-                                    {eyebrow}
-                                </p>
+                        {/* Overview: title, full description, then the one action. */}
+                        <div className="flex min-w-0 flex-col lg:col-span-6">
+                            {product.category && (
+                                <Link
+                                    href={categoryUrl}
+                                    className="self-start rounded-full bg-primary/8 px-3 py-1 text-xs font-semibold tracking-wider text-primary uppercase transition-colors hover:bg-primary/15"
+                                >
+                                    {product.category.name}
+                                </Link>
                             )}
-
-                            {/* Title */}
-                            {/* `wrap-anywhere` so an unbroken word cannot set the
-                                summary column's min-content width and shove the gallery
-                                column off-screen on the two-column layout. */}
-                            <h1 className="text-2xl leading-tight font-bold wrap-anywhere text-foreground md:text-3xl">
+                            <h1 className="mt-4 text-3xl leading-tight font-bold tracking-tight text-balance wrap-anywhere text-gray-900 lg:text-4xl">
                                 {product.name}
                             </h1>
 
-                            {/* Short description — the rest lives in the Description tab. Both
-                                lengths are rendered and swapped by CSS, so the breakpoint costs
-                                no JS and survives a resize without re-measuring. */}
-                            {heroDescription && (
-                                <p className="mt-3 text-sm leading-6 wrap-break-word text-muted-foreground">
-                                    <span className="lg:hidden">
-                                        {truncate(
-                                            heroDescription,
-                                            HERO_LIMIT_SMALL,
-                                        )}
-                                    </span>
-                                    <span className="hidden lg:inline">
-                                        {truncate(
-                                            heroDescription,
-                                            HERO_LIMIT_LARGE,
-                                        )}
-                                    </span>
-                                    {showDescriptionReadMore && (
-                                        <button
-                                            type="button"
-                                            onClick={handleReadMore}
-                                            className={`ml-1 inline cursor-pointer rounded-sm align-baseline font-semibold text-primary transition-colors hover:text-primary/80 hover:underline focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none ${
-                                                readMoreOnSmallOnly
-                                                    ? 'lg:hidden'
-                                                    : ''
-                                            }`}
-                                        >
-                                            Read more
-                                        </button>
-                                    )}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Bottom: full-width tabs */}
-                    <div
-                        ref={tabsRef}
-                        className="mx-auto mt-10 w-full max-w-none scroll-mt-28 rounded-2xl border border-border p-3 sm:p-4 md:scroll-mt-36 lg:mt-16 lg:scroll-mt-40 lg:p-5"
-                    >
-                        <TabGroup
-                            selectedIndex={activeTab}
-                            onChange={setActiveTab}
-                        >
-                            {/* Scrolls sideways on narrow screens so the tabs never wrap or clip */}
-                            <div className="[scrollbar-width:none] overflow-x-auto border-b border-border [&::-webkit-scrollbar]:hidden">
-                                <TabList className="flex w-max min-w-full items-center gap-6 sm:gap-8">
-                                    <Tab className="group relative flex shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:text-foreground focus:outline-none data-selected:text-primary sm:pb-3.5">
-                                        <FiFileText className="h-4.5 w-4.5 shrink-0" />
-                                        Description
-                                        <span className="pointer-events-none absolute inset-x-0 -bottom-px h-0.5 bg-primary opacity-0 transition-opacity duration-200 group-data-selected:opacity-100" />
-                                    </Tab>
-                                    <Tab className="group relative flex shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:text-foreground focus:outline-none data-selected:text-primary sm:pb-3.5">
-                                        <FiList className="h-4.5 w-4.5 shrink-0" />
-                                        Specifications
-                                        <span className="pointer-events-none absolute inset-x-0 -bottom-px h-0.5 bg-primary opacity-0 transition-opacity duration-200 group-data-selected:opacity-100" />
-                                    </Tab>
-                                </TabList>
-                            </div>
-                            <TabPanels as={Fragment}>
-                                <TabPanel className="pt-5">
-                                    <p className="mb-4 text-[11px] font-bold tracking-widest text-primary uppercase">
-                                        About this product
-                                    </p>
-                                    {isRichDescription && (
-                                        <div
-                                            className={RICH_TEXT_CLASSES}
-                                            dangerouslySetInnerHTML={{
-                                                __html: tableWidthToMinWidth(
-                                                    String(
-                                                        product.description ??
-                                                            '',
-                                                    ),
+                            <div className="mt-6 border-t border-gray-100 pt-6">
+                                {isRichDescription && (
+                                    <div
+                                        className={RICH_TEXT_CLASSES}
+                                        dangerouslySetInnerHTML={{
+                                            __html: tableWidthToMinWidth(
+                                                String(
+                                                    product.description ?? '',
                                                 ),
-                                            }}
-                                        />
+                                            ),
+                                        }}
+                                    />
+                                )}
+                                {!isRichDescription &&
+                                    description.paragraphs.map(
+                                        (paragraph, i) => (
+                                            <p
+                                                key={i}
+                                                className="mt-4 text-base leading-relaxed wrap-break-word text-gray-600 first:mt-0"
+                                            >
+                                                {paragraph}
+                                            </p>
+                                        ),
                                     )}
-                                    {!isRichDescription && (
-                                        <div className="space-y-4">
-                                            {description.paragraphs.map(
-                                                (paragraph, i) => (
-                                                    <p
+                                {!isRichDescription &&
+                                    description.bullets.length > 0 && (
+                                        <ul className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                                            {description.bullets.map(
+                                                (bullet, i) => (
+                                                    <li
                                                         key={i}
-                                                        className="text-sm leading-7 wrap-break-word text-muted-foreground"
+                                                        className="flex items-start gap-3 text-sm leading-relaxed wrap-break-word text-gray-700"
                                                     >
-                                                        {paragraph}
-                                                    </p>
+                                                        <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-electric-500/15 text-electric-700">
+                                                            <Check className="h-3 w-3" />
+                                                        </span>
+                                                        {bullet}
+                                                    </li>
                                                 ),
                                             )}
-                                        </div>
+                                        </ul>
                                     )}
-                                    {!isRichDescription &&
-                                        description.bullets.length > 0 && (
-                                            <ul className="mt-7 grid gap-x-8 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
-                                                {description.bullets.map(
-                                                    (bullet, i) => {
-                                                        const sepIdx =
-                                                            bullet.indexOf(
-                                                                ' — ',
-                                                            );
-                                                        const title =
-                                                            sepIdx !== -1
-                                                                ? bullet.slice(
-                                                                      0,
-                                                                      sepIdx,
-                                                                  )
-                                                                : null;
-                                                        const body =
-                                                            sepIdx !== -1
-                                                                ? bullet.slice(
-                                                                      sepIdx +
-                                                                          3,
-                                                                  )
-                                                                : bullet;
-
-                                                        return (
-                                                            <li
-                                                                key={i}
-                                                                className="flex items-start gap-3 text-sm leading-6 wrap-break-word text-muted-foreground"
-                                                            >
-                                                                <span className="mt-1 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                                                                    <FiCheck className="h-2.5 w-2.5 text-primary" />
-                                                                </span>
-                                                                <span className="min-w-0">
-                                                                    {title && (
-                                                                        <>
-                                                                            <strong className="font-semibold text-foreground">
-                                                                                {
-                                                                                    title
-                                                                                }
-                                                                            </strong>
-                                                                            {
-                                                                                ' — '
-                                                                            }
-                                                                        </>
-                                                                    )}
-                                                                    {body}
-                                                                </span>
-                                                            </li>
-                                                        );
-                                                    },
-                                                )}
-                                            </ul>
-                                        )}
-                                    {!isRichDescription &&
-                                        !description.paragraphs.length &&
-                                        !description.bullets.length && (
-                                            <p className="text-sm text-muted-foreground">
-                                                No description available.
-                                            </p>
-                                        )}
-                                </TabPanel>
-
-                                <TabPanel className="pt-5">
-                                    <p className="mb-4 text-[11px] font-bold tracking-widest text-primary uppercase">
-                                        Technical data
+                                {!hasDescription && (
+                                    <p className="text-base text-gray-500">
+                                        Ask us for the datasheet or full details
+                                        of this product.
                                     </p>
-                                    {isRichSpecifications ? (
-                                        <div
-                                            className={RICH_TEXT_CLASSES}
-                                            dangerouslySetInnerHTML={{
-                                                __html: tableWidthToMinWidth(
-                                                    rawSpecifications as string,
-                                                ),
-                                            }}
-                                        />
-                                    ) : specRows.length > 0 ? (
-                                        <div className="overflow-hidden rounded-xl border border-border bg-card">
-                                            <table className="w-full table-fixed text-sm">
-                                                <tbody className="divide-y divide-border/70">
-                                                    {specRows.map((row, i) => (
-                                                        <tr
-                                                            key={i}
-                                                            className="transition-colors hover:bg-muted/40"
-                                                        >
-                                                            <th
-                                                                scope="row"
-                                                                className="w-2/5 py-3.5 pr-4 pl-4 text-left align-top font-normal wrap-break-word text-muted-foreground sm:pl-5"
-                                                            >
-                                                                {row.label}
-                                                            </th>
-                                                            <td className="py-3.5 pr-4 align-top font-medium wrap-break-word text-foreground sm:pr-5">
-                                                                {row.value}
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">
-                                            No specifications available.
-                                        </p>
-                                    )}
-                                </TabPanel>
-                            </TabPanels>
-                        </TabGroup>
-                    </div>
-                </div>
-            </div>
+                                )}
+                            </div>
 
-            {/* Related products */}
-            {(relatedProducts?.length ?? 0) >= 2 && (
-                <div className="bg-white py-10 lg:pt-12 lg:pb-16">
-                    <div className="container mx-auto max-w-screen-2xl px-3 sm:px-10">
-                        <h3 className="mb-6 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                            Related Products
-                        </h3>
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                            {(relatedProducts ?? [])
-                                .slice(1, 13)
-                                .map((relProduct) => (
-                                    <ProductCard
-                                        key={relProduct.id}
-                                        product={relProduct}
-                                    />
-                                ))}
+                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                                <Link
+                                    href={CONTACT_URL}
+                                    className="group inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-colors hover:bg-primary-700 sm:text-base"
+                                >
+                                    <MessageSquareText className="h-4.5 w-4.5" />
+                                    Ask about this product
+                                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                                </Link>
+                                {phone && (
+                                    <a
+                                        href={`tel:${phone.replace(/\s/g, '')}`}
+                                        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold text-primary ring-1 ring-primary/25 transition-colors hover:bg-primary/5 sm:text-base"
+                                    >
+                                        <Phone className="h-4 w-4" />
+                                        Call us
+                                    </a>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
-            )}
-        </>
+            </section>
+
+            <div className="mx-auto max-w-screen-2xl space-y-8 px-4 py-10 sm:px-6 lg:space-y-10 lg:px-8 lg:py-14 xl:px-10">
+                {/* ── Specifications ── */}
+                <section
+                    id="specifications"
+                    aria-labelledby="specifications-heading"
+                    className="rounded-2xl bg-white p-6 ring-1 ring-gray-200/80 sm:p-8 lg:p-10"
+                >
+                    <SectionHeading
+                        id="specifications-heading"
+                        eyebrow="Technical data"
+                        title="Specifications"
+                    />
+                    <div className="mt-6">
+                        {isRichSpecifications ? (
+                            <div
+                                className={RICH_TEXT_CLASSES}
+                                dangerouslySetInnerHTML={{
+                                    __html: tableWidthToMinWidth(
+                                        rawSpecifications as string,
+                                    ),
+                                }}
+                            />
+                        ) : specRows.length > 0 ? (
+                            <div className="overflow-hidden rounded-xl ring-1 ring-gray-200/80">
+                                <table className="w-full table-fixed text-sm">
+                                    <tbody>
+                                        {specRows.map((row, i) => (
+                                            <tr
+                                                key={i}
+                                                className="odd:bg-gray-50"
+                                            >
+                                                <th
+                                                    scope="row"
+                                                    className="w-2/5 px-4 py-3.5 text-left align-top font-medium wrap-break-word text-gray-500 sm:w-1/3 sm:px-6"
+                                                >
+                                                    {row.label}
+                                                </th>
+                                                <td className="px-4 py-3.5 align-top font-semibold wrap-break-word text-gray-900 sm:px-6">
+                                                    {row.value}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="text-sm text-gray-500">
+                                Specifications are available on request.
+                            </p>
+                        )}
+                    </div>
+                </section>
+
+                {/* ── Services band ── */}
+                <section
+                    aria-labelledby="install-heading"
+                    className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-primary-900 via-primary-800 to-primary-950 p-6 text-white sm:p-8 lg:p-10"
+                >
+                    <div
+                        aria-hidden="true"
+                        className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.05)_1px,transparent_1px)] [mask-image:linear-gradient(to_left,black,transparent_70%)] bg-[size:44px_44px]"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="absolute -top-24 -right-16 -z-10 h-72 w-72 rounded-full bg-electric-500/20 blur-[100px]"
+                    />
+                    <div className="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-10">
+                        <div className="lg:col-span-5">
+                            <h2
+                                id="install-heading"
+                                className="text-2xl font-bold tracking-tight text-balance"
+                            >
+                                Need it installed or commissioned?
+                            </h2>
+                            <p className="mt-3 text-sm leading-relaxed text-white/70 sm:text-base">
+                                Our engineers can install, commission and
+                                maintain the equipment we supply, or advise you
+                                before you buy.
+                            </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
+                            {SERVICE_LINKS.map((link) => (
+                                <Link
+                                    key={link.href}
+                                    href={link.href}
+                                    className="group flex items-center gap-4 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 transition-colors duration-300 hover:bg-white/10 hover:ring-electric-400/40"
+                                >
+                                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-electric-500/15 text-electric-300 transition-colors duration-300 group-hover:bg-electric-500 group-hover:text-primary-950">
+                                        {createElement(link.icon, {
+                                            className: 'h-5 w-5',
+                                        })}
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block font-semibold">
+                                            {link.title}
+                                        </span>
+                                        <span className="mt-0.5 block text-sm text-white/60">
+                                            {link.text}
+                                        </span>
+                                    </span>
+                                    <ArrowRight className="h-4 w-4 shrink-0 text-white/40 transition-all duration-300 group-hover:translate-x-1 group-hover:text-electric-300" />
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* ── Related products ── */}
+                {related.length > 0 && (
+                    <section id="related" aria-labelledby="related-heading">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                            <SectionHeading
+                                id="related-heading"
+                                eyebrow="Keep browsing"
+                                title="Related products"
+                            />
+                            <Link
+                                href={categoryUrl}
+                                className="group inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-primary/20 bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-primary hover:text-white sm:self-auto"
+                            >
+                                {product.category
+                                    ? `More in ${product.category.name}`
+                                    : 'All products'}
+                                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                            </Link>
+                        </div>
+                        <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+                            {related.map((item) => (
+                                <li key={item.id}>
+                                    <ProductCard product={item} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+            </div>
+        </div>
     );
 };
 

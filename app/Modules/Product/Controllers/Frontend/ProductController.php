@@ -9,6 +9,7 @@ use App\Modules\Product\Http\Resources\Admin\ProductResource;
 use App\Modules\Product\Models\Product;
 use App\Modules\Product\Repositories\ProductCategoryRepository;
 use App\Modules\Product\Repositories\ProductRepository;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -59,6 +60,14 @@ class ProductController extends Controller
         $products->through(fn (Product $product) => (new ProductResource($product))->resolve());
         $products->withQueryString();
 
+        // Published, non-archived products per category (same rules as the listing),
+        // exposed by the resource as `products_count`.
+        $categories = $this->categoryRepository->all()->loadCount([
+            'products' => fn (Builder $query) => $query
+                ->withoutArchived()
+                ->status(ProductStatus::Published),
+        ]);
+
         return Inertia::render('Product/Frontend/products/Index', [
             'products' => $products,
             'filters' => [
@@ -67,7 +76,7 @@ class ProductController extends Controller
                 'sort_by' => $sortBy,
                 'sort_direction' => $sortDirection,
             ],
-            'categories' => ProductCategoryResource::collection($this->categoryRepository->all())->resolve(),
+            'categories' => ProductCategoryResource::collection($categories)->resolve(),
         ]);
     }
 
