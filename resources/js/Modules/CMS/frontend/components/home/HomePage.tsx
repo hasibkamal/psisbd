@@ -55,7 +55,11 @@ const HomePage = ({
             />
             <FeaturedProducts products={featuredProducts} />
             <ConsultationsSection consultations={consultations} />
-            <CtaBand phone={site?.phone} email={site?.email} />
+            <CtaBand
+                phone={site?.phone}
+                email={site?.email}
+                address={site?.address}
+            />
         </div>
     );
 };

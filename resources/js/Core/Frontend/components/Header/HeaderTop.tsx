@@ -147,16 +147,8 @@ export function HeaderTop() {
                     {/* Desktop menu */}
                     <HeaderBottom />
 
-                    {/* Actions */}
-                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                        <Link
-                            href="/contact"
-                            className="group hidden min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white shadow-md shadow-primary/20 transition-all duration-300 hover:bg-primary-700 hover:shadow-lg hover:shadow-primary/30 sm:inline-flex"
-                        >
-                            Get a Quote
-                            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                        </Link>
-
+                    {/* Menu toggle (below lg) */}
+                    <div className="flex shrink-0 items-center lg:hidden">
                         <button
                             type="button"
                             aria-label="Open menu"
