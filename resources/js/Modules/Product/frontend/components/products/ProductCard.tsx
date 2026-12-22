@@ -1,11 +1,9 @@
 import { Link } from '@inertiajs/react';
 
-import { useEffect, useRef, useState } from 'react';
-import { IoAdd, IoBagAdd, IoExpand, IoRemove } from 'react-icons/io5';
+import { useState } from 'react';
+import { IoArrowForward, IoExpand } from 'react-icons/io5';
 
 import ImageWithFallback from '@/Core/Frontend/components/ImageWithFallback';
-import useAddToCart from '@/Core/Frontend/composables/useAddToCart';
-import { useCartStore } from '@/Core/Frontend/stores/useCartStore';
 import ProductModal from '@/Modules/Product/frontend/components/products/ProductModal';
 import type { Product } from '@/Modules/Product/frontend/types/products/product';
 
@@ -13,56 +11,11 @@ interface ProductCardProps {
     product: Product;
 }
 
-/** How long the quantity stepper stays open, after the last interaction, before collapsing back to the cart icon. */
-const STEPPER_COLLAPSE_MS = 2500;
-
 const ProductCard = ({ product }: ProductCardProps) => {
     const [modalOpen, setModalOpen] = useState(false);
-    const [showStepper, setShowStepper] = useState(false);
-    const cartControlRef = useRef<HTMLDivElement>(null);
-    const { items, updateItemQuantity, inCart } = useCartStore();
-    const { handleAddItem } = useAddToCart();
 
-    const cartId = String(product.id);
     const productUrl = `/products/${product.slug}`;
     const image = product.image_url ?? undefined;
-    const cartItem = items.find((item) => item.id === cartId);
-
-    const onAddToCart = () => {
-        const added = handleAddItem({
-            id: cartId,
-            title: product.name,
-            slug: product.slug,
-            image,
-        });
-
-        // A guest is on their way to the sign-in page — don't flash the stepper.
-        if (added) {
-            setShowStepper(true);
-        }
-    };
-
-    // Auto-collapse the stepper back to the cart icon after a pause, or as soon as the user clicks outside it.
-    useEffect(() => {
-        if (!showStepper) {
-            return;
-        }
-
-        const collapse = () => setShowStepper(false);
-        const timeoutId = window.setTimeout(collapse, STEPPER_COLLAPSE_MS);
-        const handleOutsideClick = (event: MouseEvent) => {
-            if (!cartControlRef.current?.contains(event.target as Node)) {
-                collapse();
-            }
-        };
-
-        document.addEventListener('mousedown', handleOutsideClick);
-
-        return () => {
-            window.clearTimeout(timeoutId);
-            document.removeEventListener('mousedown', handleOutsideClick);
-        };
-    }, [showStepper, cartItem?.quantity]);
 
     return (
         <>
@@ -110,65 +63,14 @@ const ProductCard = ({ product }: ProductCardProps) => {
                         {product.name}
                     </Link>
 
-                    {/* Cart */}
-                    <div className="mt-auto flex items-center justify-end gap-2 pt-2">
-                        <div ref={cartControlRef} className="shrink-0">
-                            {inCart(cartId) && showStepper ? (
-                                <div className="flex items-center gap-1 rounded-full bg-primary p-1 text-primary-foreground shadow-sm">
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            updateItemQuantity(
-                                                cartId,
-                                                (cartItem?.quantity ?? 1) - 1,
-                                            )
-                                        }
-                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-primary-foreground/10"
-                                        aria-label="Decrease quantity"
-                                    >
-                                        <IoRemove className="text-base" />
-                                    </button>
-                                    <span className="min-w-[1.25rem] text-center text-sm font-semibold">
-                                        {cartItem?.quantity}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            updateItemQuantity(
-                                                cartId,
-                                                (cartItem?.quantity ?? 0) + 1,
-                                            )
-                                        }
-                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-primary-foreground/10"
-                                        aria-label="Increase quantity"
-                                    >
-                                        <IoAdd className="text-base" />
-                                    </button>
-                                </div>
-                            ) : inCart(cartId) ? (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowStepper(true)}
-                                    className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md"
-                                    aria-label={`${product.name} is in cart — tap to change quantity`}
-                                >
-                                    <IoBagAdd className="text-lg" />
-                                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-background px-1 text-[10px] font-bold text-primary ring-1 ring-primary">
-                                        {cartItem?.quantity}
-                                    </span>
-                                </button>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={onAddToCart}
-                                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md"
-                                    aria-label={`Add ${product.name} to cart`}
-                                >
-                                    <IoBagAdd className="text-lg" />
-                                </button>
-                            )}
-                        </div>
-                    </div>
+                    <Link
+                        href={productUrl}
+                        aria-label={`View details of ${product.name}`}
+                        className="mt-auto inline-flex items-center gap-1.5 self-start pt-2 text-xs font-semibold text-primary"
+                    >
+                        View details
+                        <IoArrowForward className="transition-transform duration-300 group-hover:translate-x-0.5" />
+                    </Link>
                 </div>
             </div>
         </>

@@ -1,9 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 
-import { useState } from 'react';
-import { FiEye, FiMinus, FiPlus, FiShoppingBag } from 'react-icons/fi';
+import { FiEye } from 'react-icons/fi';
 import MainModal from '@/Core/Frontend/components/MainModal';
-import useProductAction from '@/Core/Frontend/composables/useProductAction';
 import type { Product } from '@/Modules/Product/frontend/types/products/product';
 
 // Types
@@ -18,8 +16,7 @@ const ProductModal: React.FC<ProductModalProps> = ({
     modalOpen,
     setModalOpen,
 }) => {
-    const [quantity, setQuantity] = useState(1);
-    const { image, handleAddToCart } = useProductAction({ product });
+    const image = product.image_url ?? '';
 
     // WhatsApp's click-to-chat link needs the number in international format, digits only.
     const whatsappNumber = (
@@ -94,52 +91,13 @@ const ProductModal: React.FC<ProductModalProps> = ({
                                 </p>
                             )}
                             <div className="mt-4 flex items-center">
-                                <div className="grid w-full gap-3 sm:grid-cols-3 lg:grid-cols-3">
-                                    <div className="group flex flex-shrink-0 items-center justify-between overflow-hidden rounded-md border border-border">
-                                        <button
-                                            onClick={() =>
-                                                setQuantity((q) =>
-                                                    Math.max(1, q - 1),
-                                                )
-                                            }
-                                            disabled={quantity === 1}
-                                            className="flex h-full w-8 flex-shrink-0 cursor-pointer items-center justify-center border-e border-border px-4 py-2 text-foreground transition duration-300 ease-in-out hover:text-muted-foreground focus:outline-none md:w-12"
-                                        >
-                                            <span className="text-xl">
-                                                <FiMinus />
-                                            </span>
-                                        </button>
-                                        <p className="text-sm font-semibold">
-                                            {quantity}
-                                        </p>
-                                        <button
-                                            onClick={() =>
-                                                setQuantity((q) => q + 1)
-                                            }
-                                            className="flex h-full w-8 flex-shrink-0 cursor-pointer items-center justify-center border-s border-border px-4 py-2 text-foreground transition duration-300 ease-in-out hover:text-muted-foreground focus:outline-none md:w-12"
-                                        >
-                                            <span className="text-xl">
-                                                <FiPlus />
-                                            </span>
-                                        </button>
-                                    </div>
-                                    <button
-                                        onClick={() =>
-                                            handleAddToCart(quantity)
-                                        }
-                                        className="flex w-full cursor-pointer items-center justify-center rounded-md border-0 border-transparent bg-primary px-4 py-2 text-center text-sm font-semibold text-primary-foreground transition duration-300 ease-in-out hover:bg-primary/90 focus:outline-none focus-visible:outline-none"
-                                    >
-                                        <FiShoppingBag className="mr-2" />
-                                        Add to cart
-                                    </button>
-                                    <Link
-                                        href={`/products/${product.slug}`}
-                                        className="relative flex h-auto w-full items-center justify-center rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-primary"
-                                    >
-                                        <FiEye className="mr-2" />
-                                        View details
-                                    </Link>
-                                </div>
+                                <Link
+                                    href={`/products/${product.slug}`}
+                                    className="relative flex h-auto w-full items-center justify-center rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-primary sm:w-auto"
+                                >
+                                    <FiEye className="mr-2" />
+                                    View details
+                                </Link>
                             </div>
                             <a
                                 href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(chatMessage)}`}

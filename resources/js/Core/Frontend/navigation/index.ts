@@ -153,6 +153,39 @@ export const accountMenuItems: AccountMenuItem[] = [
     { name: 'Change Password', href: '/change-password', Icon: KeyIcon },
 ];
 
+export interface MainNavItem {
+    name: string;
+    href: string;
+}
+
+/**
+ * The storefront's main menu, shown in the desktop/tablet header bar and the
+ * mobile drawer. `/services` and `/consultations` have no pages yet.
+ */
+export const mainNavItems: MainNavItem[] = [
+    { name: 'Home', href: '/' },
+    { name: 'Products', href: '/products' },
+    { name: 'Services', href: '/services' },
+    { name: 'Consultancy', href: '/consultations' },
+    { name: 'About', href: '/about' },
+    { name: 'Contact us', href: '/contact' },
+];
+
+/**
+ * Whether a menu item is the current page. Home only matches `/` exactly; the
+ * others also match their sub-pages (e.g. `/products/{slug}`). `currentUrl` is
+ * Inertia's `page.url`, which may carry a query string.
+ */
+export function isNavItemActive(href: string, currentUrl: string): boolean {
+    const path = currentUrl.split(/[?#]/)[0] || '/';
+
+    if (href === '/') {
+        return path === '/';
+    }
+
+    return path === href || path.startsWith(`${href}/`);
+}
+
 /** Whether `userType` satisfies an item's `userTypes` requirement (undefined always passes). */
 export function hasUserType(userType: UserType | undefined, allowed?: UserType[]): boolean {
     if (!allowed) {

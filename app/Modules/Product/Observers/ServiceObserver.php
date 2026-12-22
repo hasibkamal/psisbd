@@ -3,6 +3,7 @@
 namespace App\Modules\Product\Observers;
 
 use App\Modules\Product\Models\Service;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class ServiceObserver
@@ -25,6 +26,23 @@ class ServiceObserver
         } elseif (blank($service->slug)) {
             $service->slug = $service->getOriginal('slug');
         }
+    }
+
+    /**
+     * The shared `configuration()` payload lists services in the footer; refresh it
+     * after any create, update, publish or restore.
+     */
+    public function saved(Service $service): void
+    {
+        Cache::forget('configuration');
+    }
+
+    /**
+     * Refresh the shared `configuration()` payload after a soft or permanent delete.
+     */
+    public function deleted(Service $service): void
+    {
+        Cache::forget('configuration');
     }
 
     /**
