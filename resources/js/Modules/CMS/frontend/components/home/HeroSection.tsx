@@ -53,7 +53,7 @@ const ENTRY_CARDS: EntryCard[] = [
         Icon: Boxes,
     },
     {
-        title: 'Consultancy',
+        title: 'Consultations',
         text: 'Feasibility studies, energy and safety audits, design reviews and maintenance strategy from experienced engineers.',
         href: '/consultations',
         Icon: Lightbulb,
@@ -254,7 +254,7 @@ const HeroSection = ({
                                 <span className="absolute inline-flex h-full w-full rounded-full bg-electric-400 opacity-75 motion-safe:animate-ping" />
                                 <span className="relative inline-flex h-2 w-2 rounded-full bg-electric-400" />
                             </span>
-                            Supply · Service · Consultancy · Installation
+                            Supply · Service · Consultations · Installation
                         </span>
 
                         <h1 className="mt-6 animate-in text-4xl leading-[1.08] font-bold tracking-tight text-balance delay-100 duration-700 fill-mode-both fade-in slide-in-from-bottom-4 sm:text-5xl xl:text-6xl">

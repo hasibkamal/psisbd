@@ -85,7 +85,7 @@ export function HeaderTop() {
                 <div className="mx-auto flex h-10 max-w-screen-2xl items-center justify-between gap-6 px-8 text-xs xl:px-10">
                     <p className="flex items-center gap-2 tracking-wide">
                         <Zap className="h-3.5 w-3.5 fill-electric-400/30 text-electric-400" />
-                        Supply · Service · Consultancy · Installation
+                        Supply · Service · Consultations · Installation
                     </p>
 
                     <div className="flex items-center gap-6">

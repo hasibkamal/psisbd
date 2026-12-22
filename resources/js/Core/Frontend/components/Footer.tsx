@@ -67,11 +67,11 @@ const COMPANY_LINKS = [
     { name: 'Home', href: '/' },
     { name: 'About', href: '/about' },
     { name: 'Products', href: '/products' },
-    { name: 'Consultancy', href: '/consultations' },
+    { name: 'Consultations', href: '/consultations' },
     { name: 'Contact us', href: '/contact' },
 ];
 
-const CAPABILITIES = ['Supply', 'Service', 'Consultancy', 'Installation'];
+const CAPABILITIES = ['Supply', 'Service', 'Consultations', 'Installation'];
 
 /** Ensures a stored social URL is absolute (admins may save `facebook.com/…`). */
 /** Shared type settings for the two stacked wordmark layers (they must line up exactly). */
@@ -363,26 +363,12 @@ export function Footer() {
                         )}
                     </div>
 
-                    {/* Link columns: equal widths on sm+. On phones Company and
-                        Categories pair up and Services (long names) runs full width. */}
+                    {/* Link columns: Services · Categories · Company, equal widths on sm+.
+                        On phones Services (long names) runs full width, the other two pair up. */}
                     <div className="grid grid-cols-2 gap-x-8 gap-y-12 sm:grid-cols-3 lg:col-span-8 lg:gap-x-12">
-                        {/* Company */}
-                        <div className="min-w-0">
-                            <ColumnHeading>Company</ColumnHeading>
-                            <ul className="space-y-3.5">
-                                {COMPANY_LINKS.map((link) => (
-                                    <li key={link.name}>
-                                        <FooterLink href={link.href}>
-                                            {link.name}
-                                        </FooterLink>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-
                         {/* Services (published, featured first) */}
                         {services.length > 0 && (
-                            <div className="order-last col-span-2 min-w-0 sm:order-0 sm:col-span-1">
+                            <div className="col-span-2 min-w-0 sm:col-span-1">
                                 <ColumnHeading>Services</ColumnHeading>
                                 <ul className="space-y-3.5">
                                     {services.map((service) => (
@@ -434,6 +420,20 @@ export function Footer() {
                                 </Link>
                             </div>
                         )}
+
+                        {/* Company */}
+                        <div className="min-w-0">
+                            <ColumnHeading>Company</ColumnHeading>
+                            <ul className="space-y-3.5">
+                                {COMPANY_LINKS.map((link) => (
+                                    <li key={link.name}>
+                                        <FooterLink href={link.href}>
+                                            {link.name}
+                                        </FooterLink>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>

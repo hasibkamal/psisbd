@@ -5,8 +5,10 @@ namespace App\Modules\CMS\Controllers\Frontend;
 use App\Http\Controllers\Controller;
 use App\Modules\CMS\Http\Resources\Admin\SliderResource;
 use App\Modules\CMS\Models\Slider;
+use App\Modules\Product\Enums\ConsultationStatus;
 use App\Modules\Product\Enums\ProductStatus;
 use App\Modules\Product\Enums\ServiceStatus;
+use App\Modules\Product\Models\Consultation;
 use App\Modules\Product\Models\Product;
 use App\Modules\Product\Models\ProductCategory;
 use App\Modules\Product\Models\Service;
@@ -22,7 +24,9 @@ class HomeController extends Controller
 
     private const int SERVICES_LIMIT = 8;
 
-    private const int SERVICE_SUMMARY_LENGTH = 160;
+    private const int CONSULTATIONS_LIMIT = 6;
+
+    private const int SUMMARY_LENGTH = 160;
 
     public function index(): Response
     {
@@ -51,6 +55,15 @@ class HomeController extends Controller
             ->limit(self::SERVICES_LIMIT)
             ->get();
 
+        $consultations = Consultation::query()
+            ->status(ConsultationStatus::Published)
+            ->withoutArchived()
+            ->orderByDesc('is_featured')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->limit(self::CONSULTATIONS_LIMIT)
+            ->get();
+
         return Inertia::render('CMS/Frontend/home/Index', [
             'sliders' => SliderResource::collection(
                 Slider::active()->ordered()->get()
@@ -62,29 +75,33 @@ class HomeController extends Controller
                 fn (Product $product) => $this->mapProduct($product)
             )->all(),
             'services' => $services->map(
-                fn (Service $service) => $this->mapService($service)
+                fn (Service $service) => $this->mapOffering($service)
+            )->all(),
+            'consultations' => $consultations->map(
+                fn (Consultation $consultation) => $this->mapOffering($consultation)
             )->all(),
         ]);
     }
 
     /**
-     * The card summary is the service's meta description, falling back to the
-     * plain text of its rich-text description.
+     * Maps a service or consultation (same columns) for the home page. The
+     * summary is the meta description, falling back to the plain text of the
+     * rich-text description.
      *
      * @return array{id: int, name: string, slug: string, image: ?string, summary: string, is_featured: bool}
      */
-    private function mapService(Service $service): array
+    private function mapOffering(Service|Consultation $offering): array
     {
-        $summary = $service->seo_meta_description
-            ?: html_entity_decode(strip_tags((string) $service->description));
+        $summary = $offering->seo_meta_description
+            ?: html_entity_decode(strip_tags((string) $offering->description));
 
         return [
-            'id' => $service->id,
-            'name' => $service->name,
-            'slug' => $service->slug,
-            'image' => $service->image ? Storage::url($service->image) : null,
-            'summary' => Str::limit(trim((string) preg_replace('/\s+/', ' ', $summary)), self::SERVICE_SUMMARY_LENGTH),
-            'is_featured' => (bool) $service->is_featured,
+            'id' => $offering->id,
+            'name' => $offering->name,
+            'slug' => $offering->slug,
+            'image' => $offering->image ? Storage::url($offering->image) : null,
+            'summary' => Str::limit(trim((string) preg_replace('/\s+/', ' ', $summary)), self::SUMMARY_LENGTH),
+            'is_featured' => (bool) $offering->is_featured,
         ];
     }
 
