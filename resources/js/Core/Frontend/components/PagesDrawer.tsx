@@ -6,14 +6,7 @@ import {
     TransitionChild,
 } from '@headlessui/react';
 import { Link, usePage } from '@inertiajs/react';
-import {
-    ArrowRight,
-    ArrowUpRight,
-    ChevronDown,
-    Mail,
-    Phone,
-    X,
-} from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Mail, Phone, X } from 'lucide-react';
 import { Fragment, useState } from 'react';
 
 import { isNavItemActive, mainNavItems } from '@/Core/Frontend/navigation';
@@ -231,19 +224,10 @@ const PagesDrawer: React.FC<PagesDrawerProps> = ({
                                 )}
                             </div>
 
-                            {/* Footer: quote + direct contact */}
-                            <div className="shrink-0 border-t border-gray-100 bg-gray-50/70 p-5">
-                                <Link
-                                    href="/contact"
-                                    onClick={close}
-                                    className="group flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-white shadow-md shadow-primary/20 transition-colors hover:bg-primary-700"
-                                >
-                                    Get a Quote
-                                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                                </Link>
-
-                                {(site?.phone || site?.email) && (
-                                    <div className="mt-4 space-y-2 text-sm text-gray-600">
+                            {/* Footer: direct contact */}
+                            {(site?.phone || site?.email) && (
+                                <div className="shrink-0 border-t border-gray-100 bg-gray-50/70 p-5">
+                                    <div className="space-y-2 text-sm text-gray-600">
                                         {site?.phone && (
                                             <a
                                                 href={`tel:${site.phone.replace(/\s/g, '')}`}
@@ -263,8 +247,8 @@ const PagesDrawer: React.FC<PagesDrawerProps> = ({
                                             </a>
                                         )}
                                     </div>
-                                )}
-                            </div>
+                                </div>
+                            )}
                         </DialogPanel>
                     </TransitionChild>
                 </div>

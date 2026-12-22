@@ -6,6 +6,8 @@ export interface ProductCategory {
     id: number;
     name: string;
     slug: string;
+    /** Published products in the category; only on the listing page. */
+    products_count?: number;
 }
 
 export interface Product {
@@ -14,6 +16,7 @@ export interface Product {
     name: string;
     slug: string;
     description: string | null;
+    seo_meta_description?: string | null;
     is_featured: boolean;
     status: string;
     /** Rich text HTML. */

@@ -85,7 +85,7 @@ export function HeaderTop() {
                 <div className="mx-auto flex h-10 max-w-screen-2xl items-center justify-between gap-6 px-8 text-xs xl:px-10">
                     <p className="flex items-center gap-2 tracking-wide">
                         <Zap className="h-3.5 w-3.5 fill-electric-400/30 text-electric-400" />
-                        Supply · Service · Consultancy · Installation
+                        Supply · Service · Consultations · Installation
                     </p>
 
                     <div className="flex items-center gap-6">
@@ -147,16 +147,8 @@ export function HeaderTop() {
                     {/* Desktop menu */}
                     <HeaderBottom />
 
-                    {/* Actions */}
-                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                        <Link
-                            href="/contact"
-                            className="group hidden min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white shadow-md shadow-primary/20 transition-all duration-300 hover:bg-primary-700 hover:shadow-lg hover:shadow-primary/30 sm:inline-flex"
-                        >
-                            Get a Quote
-                            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                        </Link>
-
+                    {/* Menu toggle (below lg) */}
+                    <div className="flex shrink-0 items-center lg:hidden">
                         <button
                             type="button"
                             aria-label="Open menu"

@@ -1,97 +1,84 @@
-import type { Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import type { ComponentProps } from 'react';
 
-export type AboutUsHref = ComponentProps<typeof Link>['href'];
-
-/** Subset of the props shared by `HandleInertiaRequests::share()` that the About page reads. */
+/** Subset of the page and shared props the About page reads. */
 export interface AboutUsSharedProps {
     [key: string]: unknown;
     configuration?: {
-        configuration: {
-            name: string | null;
+        configuration?: {
+            name?: string | null;
+            description?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            address?: string | null;
         };
     };
-    categoryMenu?: {
-        id: number;
-        name: string;
-        image: string | null;
-        is_featured: boolean;
-    }[];
+    /** Live figures from `PageController::about()`. */
     catalogueCounts?: {
+        services: number;
+        consultations: number;
         categories: number;
+        products: number;
     };
 }
 
-export interface AboutUsStat {
-    label: string;
-    value: number;
+export interface AboutUsImage {
+    src: string;
+    alt: string;
 }
 
 export interface AboutUsLink {
     label: string;
-    href: AboutUsHref;
+    href: string;
+    external?: boolean;
 }
 
-export interface AboutUsCapability {
+/** One row of the "Company at a glance" sheet: plain text, one link, or a set of links. */
+export interface AboutUsFact {
+    label: string;
+    value?: string;
+    href?: string;
+    external?: boolean;
+    links?: AboutUsLink[];
+}
+
+/** A scope group from the company profile: a service area or a supply range. */
+export interface AboutUsScopeGroup {
     id: string;
+    code: string;
     title: string;
-    description: string;
+    items: string[];
     Icon: LucideIcon;
-    link?: AboutUsLink;
 }
 
+/** One side of "What we cover": engineering services or equipment supply. */
+export interface AboutUsScope {
+    id: 'services' | 'supply';
+    label: string;
+    summary: string;
+    image: AboutUsImage;
+    cta: AboutUsLink;
+    groups: AboutUsScopeGroup[];
+}
+
+/** A stage of an engagement and the part of the business that handles it. */
 export interface AboutUsStep {
     id: string;
     title: string;
     description: string;
-}
-
-export interface AboutUsAudience {
-    id: string;
-    label: string;
-    title: string;
-    description: string;
-    points: string[];
     Icon: LucideIcon;
-    /** Panel photo for this audience; files live under `public/images/about`. */
-    image: string;
-    imageAlt: string;
-    cta: AboutUsLink;
-}
-
-export interface AboutUsPrinciple {
-    id: string;
-    title: string;
-    description: string;
-    Icon: LucideIcon;
-}
-
-/** An industry card in the filmstrip; photos are pre-sized 3:4 WebP under `public/images/about`. */
-export interface AboutUsIndustry {
-    id: string;
-    name: string;
-    image: string;
-    alt: string;
-}
-
-/** The closing letter: the CEO's message from site configuration, or the team's note when none is set. */
-export interface AboutUsMessage {
-    title: string;
-    paragraphs: string[];
-    author: string;
-    role: string | null;
-    photo: string | null;
+    offer: AboutUsLink;
 }
 
 export interface AboutUs {
     siteName: string;
-    stats: AboutUsStat[];
-    featuredCapability: AboutUsCapability & { highlights: string[] };
-    capabilities: AboutUsCapability[];
+    summary: string;
+    story: string[];
+    images: {
+        hero: AboutUsImage;
+        heroInset: AboutUsImage;
+        story: AboutUsImage;
+    };
+    facts: AboutUsFact[];
+    scopes: AboutUsScope[];
     steps: AboutUsStep[];
-    audiences: AboutUsAudience[];
-    industries: AboutUsIndustry[];
-    principles: AboutUsPrinciple[];
-    message: AboutUsMessage;
 }

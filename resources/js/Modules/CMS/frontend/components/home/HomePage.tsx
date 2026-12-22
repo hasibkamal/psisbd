@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 
 import AboutSection from '@/Modules/CMS/frontend/components/home/AboutSection';
 import CategoryShowcase from '@/Modules/CMS/frontend/components/home/CategoryShowcase';
+import ConsultationsSection from '@/Modules/CMS/frontend/components/home/ConsultationsSection';
 import CtaBand from '@/Modules/CMS/frontend/components/home/CtaBand';
 import FeaturedProducts from '@/Modules/CMS/frontend/components/home/FeaturedProducts';
 import HeroSection from '@/Modules/CMS/frontend/components/home/HeroSection';
@@ -9,6 +10,7 @@ import ServicesSection from '@/Modules/CMS/frontend/components/home/ServicesSect
 import type {
     HomeCategory,
     HomeCategoryMenuItem,
+    HomeConsultation,
     HomeProduct,
     HomeService,
     HomeSiteConfiguration,
@@ -20,6 +22,7 @@ interface HomePageProps {
     categories: HomeCategory[];
     featuredProducts: HomeProduct[];
     services: HomeService[];
+    consultations: HomeConsultation[];
 }
 
 const HomePage = ({
@@ -27,6 +30,7 @@ const HomePage = ({
     categories,
     featuredProducts,
     services,
+    consultations,
 }: HomePageProps) => {
     // Shared on every page by HandleInertiaRequests.
     const { categoryMenu = [], configuration } = usePage<{
@@ -50,7 +54,12 @@ const HomePage = ({
                 categoryMenu={categoryMenu}
             />
             <FeaturedProducts products={featuredProducts} />
-            <CtaBand phone={site?.phone} email={site?.email} />
+            <ConsultationsSection consultations={consultations} />
+            <CtaBand
+                phone={site?.phone}
+                email={site?.email}
+                address={site?.address}
+            />
         </div>
     );
 };

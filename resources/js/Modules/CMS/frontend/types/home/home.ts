@@ -26,7 +26,7 @@ export interface HomeCategory {
     products: HomeProduct[];
 }
 
-/** A published service as `HomeController::mapService()` sends it. */
+/** A published service as `HomeController::mapOffering()` sends it. */
 export interface HomeService {
     id: number;
     name: string;
@@ -35,6 +35,9 @@ export interface HomeService {
     summary: string;
     is_featured: boolean;
 }
+
+/** A published consultation; same shape as a service (`HomeController::mapOffering()`). */
+export type HomeConsultation = HomeService;
 
 /** One entry of the shared `categoryMenu` prop (the `categoryMenu()` helper). */
 export interface HomeCategoryMenuItem {

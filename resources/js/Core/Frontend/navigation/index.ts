@@ -166,7 +166,7 @@ export const mainNavItems: MainNavItem[] = [
     { name: 'Home', href: '/' },
     { name: 'Products', href: '/products' },
     { name: 'Services', href: '/services' },
-    { name: 'Consultancy', href: '/consultations' },
+    { name: 'Consultations', href: '/consultations' },
     { name: 'About', href: '/about' },
     { name: 'Contact us', href: '/contact' },
 ];
