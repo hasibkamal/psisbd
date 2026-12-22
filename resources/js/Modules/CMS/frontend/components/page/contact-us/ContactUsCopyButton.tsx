@@ -8,7 +8,7 @@ interface ContactUsCopyButtonProps {
 
 const subscribe = () => () => {};
 const clipboardSupported = () => Boolean(navigator.clipboard?.writeText);
-// The page is server-rendered: report no support there, so hydration matches before the button appears.
+// Report no support before hydration, so the first render matches the server.
 const serverSnapshot = () => false;
 
 /** Copies a contact value to the clipboard and confirms it for a moment; hidden where the Clipboard API is unavailable. */
@@ -53,10 +53,14 @@ export default function ContactUsCopyButton({
             aria-label={
                 copied ? `${label} copied` : `Copy ${label.toLowerCase()}`
             }
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 border border-white/15 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:outline-none"
+            className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold ring-1 transition-colors focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none ${
+                copied
+                    ? 'bg-electric-500/10 text-electric-700 ring-electric-500/30'
+                    : 'bg-white text-gray-600 ring-gray-200 hover:text-primary hover:ring-primary/30'
+            }`}
         >
             {copied ? (
-                <Check className="size-3.5 text-primary" strokeWidth={3} />
+                <Check className="size-3.5" strokeWidth={3} />
             ) : (
                 <Copy className="size-3.5" />
             )}

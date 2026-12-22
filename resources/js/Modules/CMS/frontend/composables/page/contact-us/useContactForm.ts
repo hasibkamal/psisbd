@@ -3,21 +3,18 @@ import { useCallback, useState } from 'react';
 import type {
     ContactUsFormErrors,
     ContactUsFormField,
-    ContactUsFormStep,
     ContactUsFormValues,
 } from '@/Modules/CMS/frontend/types/page/contact-us/contact-us';
 
-export const CONTACT_FORM_STEPS: { id: ContactUsFormStep; label: string }[] = [
-    { id: 'topic', label: 'Topic' },
-    { id: 'details', label: 'Details' },
-    { id: 'message', label: 'Message' },
+/** Field order, used to focus the first invalid field. */
+const FIELDS: ContactUsFormField[] = [
+    'topic',
+    'name',
+    'company',
+    'email',
+    'phone',
+    'message',
 ];
-
-const STEP_FIELDS: Record<ContactUsFormStep, ContactUsFormField[]> = {
-    topic: ['topic'],
-    details: ['name', 'email', 'phone', 'company'],
-    message: ['message'],
-};
 
 export const MESSAGE_MIN_LENGTH = 20;
 export const MESSAGE_MAX_LENGTH = 2000;
@@ -25,9 +22,9 @@ export const MESSAGE_MAX_LENGTH = 2000;
 const EMPTY_VALUES: ContactUsFormValues = {
     topic: '',
     name: '',
+    company: '',
     email: '',
     phone: '',
-    company: '',
     message: '',
 };
 
@@ -64,120 +61,86 @@ function validateField(
 }
 
 /**
- * State for the three-step contact form. It is static for now: nothing is sent to the backend.
- * A valid submit shows the confirmation state. Each step is validated before moving on, and the
- * first invalid field receives focus so keyboard and screen-reader users land on the problem.
+ * State for the single-step contact form.
+ *
+ * TODO: sending is not decided yet (user, 2026-12-23). A valid submit only opens the thank-you
+ * popup; nothing is stored or sent. Wire `submit` to the chosen delivery before launch.
+ *
+ * Errors appear when a field loses focus or on submit, clear as soon as the visitor edits the
+ * field, and the first invalid field receives focus so keyboard and screen-reader users land on it.
  */
 export function useContactForm() {
-    const [stepIndex, setStepIndex] = useState(0);
     const [values, setValues] = useState<ContactUsFormValues>(EMPTY_VALUES);
     const [errors, setErrors] = useState<ContactUsFormErrors>({});
     const [submitted, setSubmitted] = useState(false);
 
-    const step = CONTACT_FORM_STEPS[stepIndex].id;
-
     const setValue = useCallback((field: ContactUsFormField, value: string) => {
         setValues((current) => ({ ...current, [field]: value }));
-        // Clear a field's error as soon as the visitor edits it.
         setErrors((current) =>
             current[field] ? { ...current, [field]: undefined } : current,
         );
     }, []);
 
-    const validateStep = useCallback(
-        (target: ContactUsFormStep) => {
-            const stepErrors: ContactUsFormErrors = {};
-
-            for (const field of STEP_FIELDS[target]) {
-                const message = validateField(field, values);
-
-                if (message) {
-                    stepErrors[field] = message;
-                }
+    /** Validates one field when it loses focus, but only once something was typed. */
+    const touch = useCallback(
+        (field: ContactUsFormField) => {
+            if (!values[field].trim()) {
+                return;
             }
 
-            setErrors((current) => ({ ...current, ...stepErrors }));
-
-            const firstInvalid = STEP_FIELDS[target].find(
-                (field) => stepErrors[field],
-            );
-
-            if (firstInvalid) {
-                requestAnimationFrame(() =>
-                    document
-                        .querySelector<HTMLElement>(
-                            `[data-contact-field="${firstInvalid}"]`,
-                        )
-                        ?.focus(),
-                );
-
-                return false;
-            }
-
-            return true;
+            const message = validateField(field, values);
+            setErrors((current) => ({ ...current, [field]: message }));
         },
         [values],
     );
 
-    const next = useCallback(() => {
-        if (validateStep(step)) {
-            setStepIndex((index) =>
-                Math.min(index + 1, CONTACT_FORM_STEPS.length - 1),
-            );
-        }
-    }, [step, validateStep]);
-
-    const back = useCallback(() => {
-        setStepIndex((index) => Math.max(index - 1, 0));
-    }, []);
-
-    const goTo = useCallback(
-        (target: ContactUsFormStep) => {
-            const targetIndex = CONTACT_FORM_STEPS.findIndex(
-                ({ id }) => id === target,
-            );
-
-            // Earlier steps are always reachable; later ones only through validation.
-            if (targetIndex <= stepIndex) {
-                setStepIndex(targetIndex);
-            }
-        },
-        [stepIndex],
-    );
-
     const submit = useCallback(() => {
-        for (const { id } of CONTACT_FORM_STEPS) {
-            if (!validateStep(id)) {
-                setStepIndex(
-                    CONTACT_FORM_STEPS.findIndex((item) => item.id === id),
-                );
+        const nextErrors: ContactUsFormErrors = {};
 
-                return;
+        for (const field of FIELDS) {
+            const message = validateField(field, values);
+
+            if (message) {
+                nextErrors[field] = message;
             }
+        }
+
+        setErrors(nextErrors);
+
+        const firstInvalid = FIELDS.find((field) => nextErrors[field]);
+
+        if (firstInvalid) {
+            requestAnimationFrame(() =>
+                document
+                    .querySelector<HTMLElement>(
+                        `[data-contact-field="${firstInvalid}"]`,
+                    )
+                    ?.focus(),
+            );
+
+            return;
         }
 
         setSubmitted(true);
-    }, [validateStep]);
+    }, [values]);
 
+    /** Closes the popup. */
+    const close = useCallback(() => setSubmitted(false), []);
+
+    /** Clears the form for a new message, once the popup has finished closing. */
     const reset = useCallback(() => {
         setValues(EMPTY_VALUES);
         setErrors({});
-        setStepIndex(0);
-        setSubmitted(false);
     }, []);
 
     return {
-        step,
-        stepIndex,
-        isLastStep: stepIndex === CONTACT_FORM_STEPS.length - 1,
         values,
         errors,
         submitted,
         setValue,
-        next,
-        back,
-        goTo,
+        touch,
         submit,
+        close,
         reset,
     };
 }

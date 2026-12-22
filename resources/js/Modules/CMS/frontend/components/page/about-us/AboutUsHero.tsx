@@ -1,68 +1,121 @@
-import { cn } from '@/Core/Shared/utils/utils';
+import { Link } from '@inertiajs/react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
+
 import type { AboutUs } from '@/Modules/CMS/frontend/types/page/about-us/about-us';
 
-type AboutUsHeroProps = Pick<AboutUs, 'siteName' | 'stats'>;
+type AboutUsHeroProps = Pick<AboutUs, 'siteName' | 'summary' | 'images'>;
+
+const DISCIPLINES = ['LV · MV · HV', 'Instrumentation', 'PLC & SCADA'];
 
 /**
- * Light editorial hero: the mission statement and a short introduction share a row,
- * and the live catalogue figures run along the foot as a ledger.
+ * Navy page header. Left: what the company does, in plain words, with the two next steps.
+ * Right: real-world photography (substation and on-site testing) instead of abstract art.
  */
-export default function AboutUsHero({ siteName, stats }: AboutUsHeroProps) {
+export default function AboutUsHero({
+    siteName,
+    summary,
+    images,
+}: AboutUsHeroProps) {
     return (
-        <section
-            aria-labelledby="about-hero"
-            className="relative isolate mt-4 overflow-hidden rounded-sm border border-primary/30 bg-linear-to-br from-primary/12 to-white to-65% sm:mt-5"
-        >
-            {/* Drawing-sheet hatch fading out from the top-right corner, warmed by a soft brand glow */}
+        <section className="relative isolate overflow-hidden bg-primary-950 text-white">
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-            >
-                <div className="absolute inset-y-0 right-0 w-full bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--color-primary)_35%,transparent)_0_1px,transparent_1px_11px)] mask-[linear-gradient(to_bottom_left,black,transparent_60%)] lg:w-3/5" />
-                <div className="absolute -top-44 -right-28 size-96 rounded-full bg-primary/15 blur-3xl sm:size-120" />
-            </div>
+                className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.05)_1px,transparent_1px)] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] bg-[size:56px_56px]"
+            />
+            <div
+                aria-hidden="true"
+                className="absolute -top-40 right-0 -z-10 h-[28rem] w-[28rem] rounded-full bg-electric-500/20 blur-[130px]"
+            />
+            <div
+                aria-hidden="true"
+                className="absolute -bottom-48 -left-24 -z-10 h-96 w-96 rounded-full bg-primary-500/25 blur-[120px]"
+            />
 
-            <div className="grid gap-3 px-5 py-10 sm:gap-4 sm:px-10 sm:py-14 lg:grid-cols-2 lg:items-end lg:gap-16 lg:px-14 lg:py-16">
-                <h1
-                    id="about-hero"
-                    className="max-w-2xl text-2xl font-semibold tracking-tight text-gray-950 sm:text-3xl lg:text-4xl"
+            <div className="mx-auto max-w-screen-2xl px-4 pt-8 pb-16 sm:px-6 sm:pb-20 lg:px-8 lg:pt-10 lg:pb-24 xl:px-10">
+                <nav
+                    aria-label="Breadcrumb"
+                    className="flex items-center gap-1.5 text-sm text-white/60"
                 >
-                    We’re making industrial buying{' '}
-                    <span className="bg-linear-to-t from-primary/30 from-35% to-transparent to-35% box-decoration-clone">
-                        simple, clear and dependable.
+                    <Link
+                        href="/"
+                        className="transition-colors hover:text-white"
+                    >
+                        Home
+                    </Link>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                    <span aria-current="page" className="text-white">
+                        About us
                     </span>
-                </h1>
-                <p className="max-w-xl text-sm leading-relaxed text-gray-600 sm:text-base">
-                    {siteName} is a B2B and B2C marketplace for industrial
-                    products. From the catalogue to the quotation and the
-                    delivery, {siteName} keeps every step in one place, so
-                    finding the right product at the right price takes less time
-                    and less effort.
-                </p>
-            </div>
+                </nav>
 
-            {stats.length > 0 && (
-                <dl className="grid grid-cols-1 border-t border-primary/30 bg-white/80 backdrop-blur-sm sm:grid-cols-2">
-                    {stats.map(({ label, value }, index) => (
-                        <div
-                            key={label}
-                            className={cn(
-                                // Phones get spec-sheet rows, since three columns are too narrow for the labels.
-                                'flex min-w-0 items-baseline justify-between gap-4 px-5 py-4 sm:flex-col-reverse sm:items-stretch sm:justify-start sm:gap-1 sm:px-10 sm:py-6 lg:px-14',
-                                index > 0 &&
-                                    'border-t border-primary/30 sm:border-t-0 sm:border-l',
-                            )}
-                        >
-                            <dt className="font-mono text-[10px] tracking-[0.08em] text-gray-500 uppercase sm:text-[11px]">
-                                {label}
-                            </dt>
-                            <dd className="text-2xl font-semibold tracking-tight text-gray-950 tabular-nums sm:text-3xl">
-                                {value.toLocaleString('en-US')}
-                            </dd>
+                <div className="mt-10 grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+                    <div className="lg:col-span-6">
+                        <p className="text-sm font-semibold tracking-wider text-electric-300 uppercase">
+                            About {siteName}
+                        </p>
+                        <h1 className="mt-4 text-4xl font-bold tracking-tight text-balance sm:text-5xl xl:text-[3.5rem] xl:leading-[1.08]">
+                            Power, control and automation for industry in
+                            Bangladesh
+                        </h1>
+                        <p className="mt-6 max-w-xl text-base leading-relaxed text-pretty text-white/70 sm:text-lg">
+                            {summary}
+                        </p>
+
+                        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                            <Link
+                                href="/services"
+                                className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-500 px-7 text-sm font-semibold text-primary-950 shadow-lg shadow-electric-500/25 transition-all duration-300 hover:bg-electric-400 sm:text-base"
+                            >
+                                View our services
+                                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                            </Link>
+                            <Link
+                                href="/contact"
+                                className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 bg-white/5 px-7 text-sm font-semibold text-white transition-colors duration-300 hover:border-white/40 hover:bg-white/10 sm:text-base"
+                            >
+                                Contact us
+                            </Link>
                         </div>
-                    ))}
-                </dl>
-            )}
+                    </div>
+
+                    {/* Photo composition: wide substation shot with an inset of hands-on testing. */}
+                    <div className="relative lg:col-span-6">
+                        <div className="relative overflow-hidden rounded-3xl ring-1 ring-white/10">
+                            <img
+                                src={images.hero.src}
+                                alt={images.hero.alt}
+                                fetchPriority="high"
+                                decoding="async"
+                                className="aspect-[4/3] w-full object-cover"
+                            />
+                            <div
+                                aria-hidden="true"
+                                className="absolute inset-0 bg-gradient-to-t from-primary-950/70 via-transparent to-transparent"
+                            />
+                            <ul className="absolute right-4 bottom-4 left-4 flex flex-wrap justify-end gap-2 sm:right-5 sm:bottom-5">
+                                {DISCIPLINES.map((discipline) => (
+                                    <li
+                                        key={discipline}
+                                        className="rounded-full bg-primary-950/60 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/15 backdrop-blur-md"
+                                    >
+                                        {discipline}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+
+                        <div className="absolute -bottom-8 -left-4 hidden w-[42%] overflow-hidden rounded-2xl shadow-2xl ring-4 shadow-black/40 ring-primary-950 sm:block lg:-left-10">
+                            <img
+                                src={images.heroInset.src}
+                                alt={images.heroInset.alt}
+                                loading="lazy"
+                                decoding="async"
+                                className="aspect-[4/3] w-full object-cover"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
     );
 }

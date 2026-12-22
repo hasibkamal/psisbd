@@ -1,53 +1,80 @@
-import AboutUsSectionHeading from '@/Modules/CMS/frontend/components/page/about-us/AboutUsSectionHeading';
+import { Link } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
+import { createElement } from 'react';
+
 import type { AboutUs } from '@/Modules/CMS/frontend/types/page/about-us/about-us';
 
-type AboutUsProcessProps = Pick<AboutUs, 'siteName' | 'steps'>;
+type AboutUsProcessProps = Pick<AboutUs, 'steps'>;
 
 /**
- * Process rail on the page's charcoal band: filled orange nodes joined by an orange line
- * that fades as it runs, down on phones and across from `lg`.
+ * One partner across the whole job: each stage of an engagement and the part of the business
+ * that handles it, linked. The footer's "Talk to an engineer" band follows as the next step.
  */
-export default function AboutUsProcess({
-    siteName,
-    steps,
-}: AboutUsProcessProps) {
+export default function AboutUsProcess({ steps }: AboutUsProcessProps) {
     return (
         <section
             aria-labelledby="about-process"
-            className="mt-16 rounded-sm bg-gray-900 px-5 py-10 sm:mt-20 sm:px-10 sm:py-14 lg:mt-32 lg:px-14"
+            className="bg-background py-16 sm:py-20 lg:py-28"
         >
-            <AboutUsSectionHeading
-                id="about-process"
-                tone="dark"
-                title="How buying works"
-                description={`Whether you order from the catalogue or ask for a quotation, every purchase on ${siteName} follows the same clear path.`}
-            />
-
-            <ol className="mt-10 grid grid-cols-1 lg:mt-12 lg:grid-cols-4">
-                {steps.map(({ id, title, description }) => (
-                    <li
-                        key={id}
-                        className="group relative min-w-0 pb-9 pl-9 last:pb-0 lg:pt-10 lg:pr-8 lg:pb-0 lg:pl-0"
-                    >
-                        {/* Connector to the next step; hidden after the last one */}
-                        <span
-                            aria-hidden="true"
-                            className="absolute top-4.5 bottom-0 left-1.5 w-0.5 bg-linear-to-b from-primary to-primary/20 group-last:hidden lg:top-1.5 lg:right-0 lg:bottom-auto lg:left-6 lg:h-0.5 lg:w-auto lg:bg-linear-to-r"
-                        />
-                        {/* Orange node with a charcoal inset; the inset closes on hover to fill it */}
-                        <span
-                            aria-hidden="true"
-                            className="absolute top-0.5 left-0 size-3.75 border-2 border-primary bg-primary shadow-[inset_0_0_0_3px_var(--color-gray-900),0_0_0_4px_color-mix(in_oklab,var(--color-primary)_18%,transparent)] transition-shadow duration-200 group-hover:shadow-[inset_0_0_0_0_var(--color-gray-900),0_0_0_4px_color-mix(in_oklab,var(--color-primary)_18%,transparent)] lg:top-0"
-                        />
-                        <h3 className="text-base leading-5 font-semibold text-white">
-                            {title}
-                        </h3>
-                        <p className="mt-2 max-w-sm text-sm leading-relaxed text-gray-400">
-                            {description}
+            <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 xl:px-10">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div className="max-w-2xl">
+                        <p className="text-sm font-semibold tracking-wider text-electric-600 uppercase">
+                            How we work
                         </p>
-                    </li>
-                ))}
-            </ol>
+                        <h2
+                            id="about-process"
+                            className="mt-3 text-3xl font-bold tracking-tight text-balance text-gray-900 sm:text-4xl"
+                        >
+                            One partner from first survey to long-term support
+                        </h2>
+                    </div>
+                    <p className="max-w-md text-base leading-relaxed text-pretty text-gray-600 lg:text-right">
+                        Every stage is covered by the same team, so nothing
+                        falls between contractors.
+                    </p>
+                </div>
+
+                {/* Four stages: one row on desktop, two columns on tablets, stacked on phones. */}
+                <ol className="relative mt-12 grid gap-4 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-5">
+                    {steps.map((step, index) => (
+                        <li
+                            key={step.id}
+                            className="relative flex flex-col rounded-3xl bg-white p-6 ring-1 ring-gray-200/80 sm:p-7"
+                        >
+                            <div className="flex items-center gap-3">
+                                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary text-white">
+                                    {createElement(step.Icon, {
+                                        className: 'h-6 w-6',
+                                        strokeWidth: 1.7,
+                                    })}
+                                </span>
+                                <span
+                                    aria-hidden="true"
+                                    className="h-px flex-1 bg-gradient-to-r from-electric-500/60 to-transparent"
+                                />
+                                <span className="text-sm font-semibold text-gray-400 tabular-nums">
+                                    <span className="sr-only">Step </span>
+                                    {String(index + 1).padStart(2, '0')}
+                                </span>
+                            </div>
+                            <h3 className="mt-6 text-xl font-semibold text-gray-900">
+                                {step.title}
+                            </h3>
+                            <p className="mt-2 flex-1 text-sm leading-relaxed text-gray-600">
+                                {step.description}
+                            </p>
+                            <Link
+                                href={step.offer.href}
+                                className="group mt-6 inline-flex items-center gap-1.5 self-start border-t border-gray-100 pt-4 text-sm font-semibold text-primary transition-colors hover:text-electric-600"
+                            >
+                                {step.offer.label}
+                                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                            </Link>
+                        </li>
+                    ))}
+                </ol>
+            </div>
         </section>
     );
 }

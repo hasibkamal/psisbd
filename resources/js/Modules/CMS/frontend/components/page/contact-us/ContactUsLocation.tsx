@@ -11,9 +11,9 @@ interface ContactUsLocationProps extends Pick<ContactUs, 'siteName'> {
 }
 
 /**
- * Office card: the configured address and a directions link on a softly lit panel, beside an
- * interactive Google Map. The iframe lazy-loads, so the map only costs anything once it is near
- * the viewport.
+ * Full-width office map with a title bar and a directions button. The address itself is in the
+ * contact details beside the form. Nothing sits over the map, so Google's own place card and
+ * controls stay usable, and the iframe lazy-loads until it is near the viewport.
  */
 export default function ContactUsLocation({
     siteName,
@@ -21,58 +21,47 @@ export default function ContactUsLocation({
 }: ContactUsLocationProps) {
     return (
         <section
-            aria-labelledby="contact-office"
-            className="mt-16 grid grid-cols-1 overflow-hidden rounded-sm border border-gray-200 sm:mt-20 lg:mt-32 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]"
+            id="contact-office"
+            aria-labelledby="contact-office-title"
+            className="overflow-hidden rounded-3xl bg-white ring-1 ring-gray-200/80"
         >
-            <div className="relative isolate flex min-w-0 flex-col justify-between gap-8 overflow-hidden bg-white px-5 py-8 sm:px-10 sm:py-10 lg:px-12 lg:py-14">
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 -z-10"
-                >
-                    <div className="absolute -top-28 -left-24 size-72 rounded-full bg-primary/15 blur-3xl" />
-                    <div className="absolute inset-y-0 left-0 w-1 bg-linear-to-b from-primary via-electric-500 to-transparent" />
-                </div>
-
-                <div>
-                    <span className="flex size-12 items-center justify-center border border-primary text-primary">
-                        <MapPin
-                            aria-hidden="true"
-                            strokeWidth={1.75}
-                            className="size-6"
-                        />
+            <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+                <div className="flex items-start gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/8 text-primary">
+                        <MapPin className="h-5 w-5" strokeWidth={1.75} />
                     </span>
-                    <h2
-                        id="contact-office"
-                        className="mt-5 text-xl font-semibold tracking-tight text-gray-950 sm:text-2xl"
-                    >
-                        Visit our office
-                    </h2>
-                    <address className="mt-3 text-base leading-relaxed text-gray-700 not-italic sm:mt-4">
-                        {office.address}
-                    </address>
+                    <div className="min-w-0">
+                        <h2
+                            id="contact-office-title"
+                            className="text-lg font-semibold tracking-tight text-gray-900"
+                        >
+                            Find us
+                        </h2>
+                        <p className="text-sm text-gray-500">
+                            {office.address}
+                        </p>
+                    </div>
                 </div>
                 <a
                     href={office.directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`group h-11 w-full px-5 text-sm sm:w-fit ${contactGradientButtonClass}`}
+                    className={`group h-11 shrink-0 self-start px-5 text-sm sm:self-auto ${contactGradientButtonClass}`}
                 >
                     Get directions
-                    <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     <span className="sr-only">(opens Google Maps)</span>
                 </a>
             </div>
 
-            <div className="min-w-0 border-t border-gray-200 bg-gray-100 lg:border-t-0 lg:border-l">
-                <iframe
-                    src={office.mapEmbedUrl}
-                    title={`Map showing the ${siteName} office`}
-                    loading="lazy"
-                    allowFullScreen
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    className="block h-80 w-full border-0 sm:h-96 lg:h-full lg:min-h-112"
-                />
-            </div>
+            <iframe
+                src={office.mapEmbedUrl}
+                title={`Map showing the ${siteName} office`}
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="block h-72 w-full border-0 border-t border-gray-100 bg-gray-100 sm:h-96 lg:h-[28rem]"
+            />
         </section>
     );
 }

@@ -1,128 +1,126 @@
 import { usePage } from '@inertiajs/react';
 import {
+    Boxes,
     CircleHelp,
-    ClipboardList,
-    FileText,
-    LifeBuoy,
+    Lightbulb,
     Mail,
-    MessageSquareText,
-    PackageSearch,
+    MapPin,
     Phone,
-    Store,
-    Truck,
-    UserRound,
+    Wrench,
 } from 'lucide-react';
 
 import type {
     ContactUs,
     ContactUsChannel,
     ContactUsSharedProps,
+    ContactUsSocial,
 } from '@/Modules/CMS/frontend/types/page/contact-us/contact-us';
-import cms from '@/routes/cms';
-import { create as inquiriesCreate } from '@/routes/inquiries';
-import { index as ordersIndex } from '@/routes/orders';
-import { create as rfqsCreate } from '@/routes/rfqs';
 
-// Google Maps embed of the office (House 16, Road 13, Niketon), provided by the site owner.
-const OFFICE_MAP_EMBED_URL =
-    'https://www.google.com/maps/embed?pb=!1m16!1m12!1m3!1d1447.4465422152148!2d90.40642888493917!3d23.77275650826105!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!2m1!1shouse%2016%20road%2013%20niketon!5e0!3m2!1sen!2sbd!4v1789468386715!5m2!1sen!2sbd';
+const DEFAULT_NAME = 'Power Strike Industrial Solution';
+
+/** Admins may save social links without a scheme (`facebook.com/…`). */
+function externalUrl(value: string): string {
+    return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+}
 
 /**
- * Contact page content. Email, phone and address come from the site configuration, so the
- * page follows whatever the admin sets and hides a channel that isn't configured. Routes point
- * only at flows the storefront really has. RFQs and orders need a signed-in account; inquiries
- * are open to guests.
+ * Contact page content. Phone, email, address and socials come from the site configuration,
+ * so a channel the admin hasn't set is simply left out, and the map follows the saved address.
  */
 export function useContactUs(): ContactUs {
     const { configuration } = usePage<ContactUsSharedProps>().props;
     const site = configuration?.configuration;
-    const siteName = site?.name ?? 'Website';
-    const email = site?.email?.trim();
-    const phone = site?.phone?.trim();
-    const address = site?.address?.trim();
+    const phone = site?.phone?.trim() || null;
+    const email = site?.email?.trim() || null;
+    const address = site?.address?.trim() || null;
 
+    // Phone first: most business buyers prefer to talk to a person (NN/g).
     const channels: ContactUsChannel[] = [];
-
-    if (email) {
-        channels.push({
-            id: 'email',
-            label: 'Email',
-            value: email,
-            href: `mailto:${email}`,
-            actionLabel: 'Send an email',
-            Icon: Mail,
-        });
-    }
 
     if (phone) {
         channels.push({
             id: 'phone',
-            label: 'Phone',
+            label: 'Call us',
             value: phone,
-            href: `tel:${phone.replace(/[^\d+]/g, '')}`,
-            actionLabel: 'Call now',
+            href: `tel:${phone.replace(/\s/g, '')}`,
+            copyable: true,
             Icon: Phone,
         });
     }
 
+    if (email) {
+        channels.push({
+            id: 'email',
+            label: 'Email us',
+            value: email,
+            href: `mailto:${email}`,
+            copyable: true,
+            Icon: Mail,
+        });
+    }
+
+    const directionsUrl = address
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+        : '';
+
+    if (address) {
+        channels.push({
+            id: 'address',
+            label: 'Visit us',
+            value: address,
+            href: directionsUrl,
+            external: true,
+            copyable: true,
+            Icon: MapPin,
+        });
+    }
+
+    const socials: ContactUsSocial[] = (
+        [
+            ['linkedin', 'LinkedIn', site?.linkedin],
+            ['facebook', 'Facebook', site?.facebook],
+            ['youtube', 'YouTube', site?.youtube],
+            ['instagram', 'Instagram', site?.instagram],
+            ['twitter', 'X (Twitter)', site?.twitter],
+        ] as const
+    )
+        .filter(([, , url]) => Boolean(url?.trim()))
+        .map(([id, label, url]) => ({
+            id,
+            label,
+            href: externalUrl((url as string).trim()),
+        }));
+
     return {
-        siteName,
+        siteName: site?.name?.trim() || DEFAULT_NAME,
         channels,
-        routes: [
-            {
-                id: 'rfq',
-                question: 'Need a price for something not listed?',
-                description:
-                    'Post an RFQ with specifications, quantities and drawings to receive a formal quotation.',
-                actionLabel: 'Post an RFQ',
-                href: rfqsCreate(),
-                requiresSignIn: true,
-                Icon: FileText,
-            },
-            {
-                id: 'inquiry',
-                question: 'Question about a listed product?',
-                description:
-                    'Send an inquiry with the products and quantities you need, and our team replies with an offer.',
-                actionLabel: 'Send an inquiry',
-                href: inquiriesCreate(),
-                requiresSignIn: false,
-                Icon: MessageSquareText,
-            },
-            {
-                id: 'orders',
-                question: 'Following up on an order?',
-                description:
-                    'Check the status, delivery and payment of every order from your account.',
-                actionLabel: 'View your orders',
-                href: ordersIndex(),
-                requiresSignIn: true,
-                Icon: Truck,
-            },
-            {
-                id: 'help',
-                question: 'Looking for a quick answer?',
-                description:
-                    'Guides on ordering, quotations, payments and managing your account.',
-                actionLabel: 'Visit the Help Center',
-                href: cms.help.index(),
-                requiresSignIn: false,
-                Icon: LifeBuoy,
-            },
-        ],
+        socials,
         topics: [
-            { id: 'quotation', label: 'Quotation or pricing', Icon: FileText },
-            { id: 'product', label: 'Product question', Icon: PackageSearch },
-            { id: 'order', label: 'An existing order', Icon: ClipboardList },
-            { id: 'selling', label: `Selling on ${siteName}`, Icon: Store },
-            { id: 'account', label: 'My account', Icon: UserRound },
+            { id: 'products', label: 'Products & spare parts', Icon: Boxes },
+            { id: 'services', label: 'Engineering services', Icon: Wrench },
+            { id: 'consultations', label: 'Consultations', Icon: Lightbulb },
             { id: 'other', label: 'Something else', Icon: CircleHelp },
         ],
+        nextSteps: [
+            'We pass it to the right engineer.',
+            'They review your requirement.',
+            'We reply by email or phone.',
+        ],
+        // Free-licence stock (pexels.com/photo/14319099), saved in public/images/about.
+        heroImage: {
+            src: '/images/about/technician-testing.webp',
+            alt: 'Technician in insulated gloves testing a control panel with a multimeter',
+        },
+        // Free-licence stock (unsplash.com/photos/6mJzISk_Ib4), saved in public/images/about.
+        sideImage: {
+            src: '/images/about/automation-panel.webp',
+            alt: 'Automation control cabinet with terminal blocks and I/O modules',
+        },
         office: address
             ? {
                   address,
-                  directionsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
-                  mapEmbedUrl: OFFICE_MAP_EMBED_URL,
+                  directionsUrl,
+                  mapEmbedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(address)}&output=embed`,
               }
             : null,
     };

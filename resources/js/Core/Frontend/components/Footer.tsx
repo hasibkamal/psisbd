@@ -16,7 +16,6 @@ import {
     FaInstagram,
     FaLinkedinIn,
     FaPinterestP,
-    FaWhatsapp,
     FaXTwitter,
     FaYoutube,
 } from 'react-icons/fa6';
@@ -127,8 +126,6 @@ export function Footer() {
     const services = configuration?.services ?? [];
     const companyName = site?.name || COMPANY_NAME;
     const logoSrc = site?.logo ? `/storage/${site.logo}` : DEFAULT_LOGO;
-    // WhatsApp's click-to-chat link needs the number in international format, digits only.
-    const whatsappNumber = (site?.phone ?? '').replace(/\D/g, '');
     const year = new Date().getFullYear();
 
     const contacts = [
@@ -187,11 +184,6 @@ export function Footer() {
             label: 'Pinterest',
             href: externalUrl(site.pinterest),
             Icon: FaPinterestP,
-        },
-        whatsappNumber && {
-            label: 'WhatsApp',
-            href: `https://wa.me/${whatsappNumber}`,
-            Icon: FaWhatsapp,
         },
     ].filter(Boolean) as { label: string; href: string; Icon: IconType }[];
 

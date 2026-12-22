@@ -1,241 +1,327 @@
 import { usePage } from '@inertiajs/react';
 import {
-    BadgeCheck,
-    Boxes,
     Building2,
     ClipboardCheck,
-    CreditCard,
-    FileText,
-    Handshake,
-    MessageSquareText,
-    ReceiptText,
-    Store,
-    Truck,
-    UserRound,
+    Cpu,
+    Gauge,
+    HardHat,
+    Headset,
+    PackageCheck,
+    PanelsTopLeft,
+    PlugZap,
+    Ruler,
+    ScanSearch,
+    Zap,
 } from 'lucide-react';
 
 import type {
     AboutUs,
+    AboutUsFact,
+    AboutUsScopeGroup,
     AboutUsSharedProps,
 } from '@/Modules/CMS/frontend/types/page/about-us/about-us';
-import { register } from '@/routes';
-import { index as productsIndex } from '@/routes/products';
-import { create as inquiriesCreate } from '@/routes/inquiries';
-import { create as rfqsCreate } from '@/routes/rfqs';
 
-/** Most category cards shown in the industries strip. */
-const INDUSTRY_LIMIT = 10;
+const DEFAULT_NAME = 'Power Strike Industrial Solution';
+
+const DEFAULT_SUMMARY =
+    'We are an industrial engineering company in Bangladesh. We supply electrical, instrumentation and automation equipment and provide the engineers to design, install, commission and maintain it, from LV/MV/HV power and switchgear to PLC, SCADA and building systems.';
+
+/*
+ * Photos are free-licence stock (no attribution required), saved in public/images/about:
+ * hero-substation      unsplash.com/photos/VuR4oHZ3ucc   (American Public Power Association)
+ * technician-testing   pexels.com/photo/14319099
+ * engineer-hmi         pexels.com/photo/37769419
+ * automation-panel     unsplash.com/photos/6mJzISk_Ib4
+ * distribution-board   pexels.com/photo/28950842
+ * Replace them with the company's own site photos when available.
+ */
+const IMAGE_BASE = '/images/about';
+
+const SERVICE_GROUPS: AboutUsScopeGroup[] = [
+    {
+        id: 'electrical',
+        code: 'A',
+        title: 'Electrical engineering (LV / MV / HV)',
+        items: [
+            'Power system design and installation',
+            'Cabling, earthing and lightning protection',
+            'Testing and commissioning',
+        ],
+        Icon: Zap,
+    },
+    {
+        id: 'switchgear',
+        code: 'B',
+        title: 'Switchgear, substation & power distribution',
+        items: [
+            'Substation and RMU installation',
+            'VCB, ACB and protection relays',
+            'Distribution boards and power factor correction',
+        ],
+        Icon: PlugZap,
+    },
+    {
+        id: 'mcc',
+        code: 'C',
+        title: 'MCC & industrial motor control',
+        items: [
+            'DOL, star-delta and soft starters',
+            'VFD / VSD integration',
+            'MCC panel building and retrofits',
+        ],
+        Icon: Gauge,
+    },
+    {
+        id: 'instrumentation',
+        code: 'D',
+        title: 'Instrumentation & control',
+        items: [
+            'Transmitters, analysers and control valves',
+            'Calibration and loop checks',
+            'Control system wiring and integration',
+        ],
+        Icon: Ruler,
+    },
+    {
+        id: 'automation',
+        code: 'E',
+        title: 'Industrial automation',
+        items: [
+            'PLC, HMI and SCADA programming',
+            'DCS and industrial networks',
+            'Upgrades and migrations',
+        ],
+        Icon: Cpu,
+    },
+    {
+        id: 'building',
+        code: 'F',
+        title: 'Industrial & commercial building electrical',
+        items: [
+            'Lighting, fire alarm, CCTV and access control',
+            'HVAC and lift electrical works',
+            'Energy monitoring',
+        ],
+        Icon: Building2,
+    },
+    {
+        id: 'maintenance',
+        code: 'G',
+        title: 'Maintenance & engineering support',
+        items: [
+            'Preventive and predictive maintenance',
+            'Root cause analysis and shutdown support',
+            'As-built documentation',
+        ],
+        Icon: HardHat,
+    },
+];
+
+const SUPPLY_GROUPS: AboutUsScopeGroup[] = [
+    {
+        id: 'power',
+        code: '01',
+        title: 'Electrical power & distribution',
+        items: ['Cables and accessories', 'Distribution boards'],
+        Icon: Zap,
+    },
+    {
+        id: 'substation',
+        code: '02',
+        title: 'Substation & switchgear',
+        items: ['RMU, VCB, ACB, MCCB and MCB', 'Protection relays'],
+        Icon: PlugZap,
+    },
+    {
+        id: 'motor',
+        code: '03',
+        title: 'MCC & motor control',
+        items: ['Contactors, starters and drives', 'Soft starters'],
+        Icon: Gauge,
+    },
+    {
+        id: 'instruments',
+        code: '04',
+        title: 'Instrumentation & control',
+        items: ['Transmitters and gauges', 'Control valves'],
+        Icon: Ruler,
+    },
+    {
+        id: 'automation',
+        code: '05',
+        title: 'Industrial automation',
+        items: ['PLC, HMI and I/O', 'Network components'],
+        Icon: Cpu,
+    },
+    {
+        id: 'building',
+        code: '06',
+        title: 'Building electrical & ELV',
+        items: ['Lighting, fire and security systems', 'Domestic solar'],
+        Icon: Building2,
+    },
+    {
+        id: 'spares',
+        code: '07',
+        title: 'Maintenance spare parts',
+        items: ['Original spares', 'Obsolete part sourcing'],
+        Icon: PanelsTopLeft,
+    },
+    {
+        id: 'materials',
+        code: '08',
+        title: 'Installation & maintenance materials',
+        items: ['Glands, lugs and trays', 'Tools and consumables'],
+        Icon: PackageCheck,
+    },
+];
 
 /**
- * About page content. The headline figures come from the page's own
- * `catalogueCounts` prop (counted live from the database), and the
- * category names come from the shared `categoryMenu` prop. The copy describes flows the platform actually supports
- * (order requests confirmed by the team, RFQs with quotation validity, company
- * credit, listing review).
+ * About page content. Company facts come from the site configuration and live catalogue
+ * counts, and the scope comes from the company profile, so a fact that isn't set is left
+ * out instead of being filled with an invented claim.
  */
 export function useAboutUs(): AboutUs {
-    const {
-        configuration,
-        categoryMenu = [],
-        catalogueCounts,
-    } = usePage<AboutUsSharedProps>().props;
+    const { configuration, catalogueCounts } =
+        usePage<AboutUsSharedProps>().props;
     const site = configuration?.configuration;
-    const siteName = site?.name ?? '';
+    const siteName = site?.name?.trim() || DEFAULT_NAME;
+    const phone = site?.phone?.trim() || null;
+    const email = site?.email?.trim() || null;
+    const address = site?.address?.trim() || null;
 
-    // The team signs a short note on the About page.
-    const message = {
-        title: `Why we built ${siteName}`,
-        paragraphs: [
-            'Buying industrial products has long meant calling around for prices, waiting on quotations and hoping the order arrives when the job needs it.',
-            `We built ${siteName} to change that: one marketplace where you can find what you need, see a clear price and stay informed until it arrives. Thank you for being part of it.`,
-        ],
-        author: `The ${siteName} team`,
-        role: null,
-        photo: null,
-    };
+    const facts: AboutUsFact[] = [
+        { label: 'Company', value: siteName },
+        {
+            label: 'What we do',
+            links: [
+                { label: 'Engineering services', href: '/services' },
+                { label: 'Consultations', href: '/consultations' },
+                { label: 'Equipment supply', href: '/products' },
+            ],
+        },
+        {
+            label: 'Engineering scope',
+            value: `${SERVICE_GROUPS.length} disciplines, from LV/MV/HV power to PLC, SCADA and building systems`,
+        },
+    ];
 
-    const stats = [
-        { label: 'Categories', value: catalogueCounts?.categories ?? 0 },
-    ].filter((stat) => stat.value > 0);
+    const products = catalogueCounts?.products ?? 0;
+    const categories = catalogueCounts?.categories ?? 0;
 
-    // Gallery cards: the featured categories (or the first ones when none is featured), each
-    // carrying the category's own image.
-    const featuredCategories = categoryMenu.filter(
-        (category) => category.is_featured,
-    );
-    const industries = (
-        featuredCategories.length > 0 ? featuredCategories : categoryMenu
-    )
-        .slice(0, INDUSTRY_LIMIT)
-        .map((category) => ({
-            id: String(category.id),
-            name: category.name,
-            image: category.image ? `/storage/${category.image}` : '',
-            alt: category.name,
-        }));
+    if (products > 0) {
+        facts.push({
+            label: 'Product catalogue',
+            value:
+                categories > 0
+                    ? `${products.toLocaleString()} products in ${categories.toLocaleString()} categories`
+                    : `${products.toLocaleString()} products`,
+            href: '/products',
+        });
+    }
+
+    if (address) {
+        facts.push({
+            label: 'Head office',
+            value: address,
+            href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
+            external: true,
+        });
+    }
+
+    if (phone) {
+        facts.push({
+            label: 'Phone',
+            value: phone,
+            href: `tel:${phone.replace(/\s/g, '')}`,
+        });
+    }
+
+    if (email) {
+        facts.push({ label: 'Email', value: email, href: `mailto:${email}` });
+    }
 
     return {
         siteName,
-        stats,
-        featuredCapability: {
-            id: 'catalogue',
-            title: 'One catalogue for industrial buying',
-            description:
-                'Find the parts, tools and materials your work depends on, organised the way engineers and buyers look for them.',
-            Icon: Boxes,
-            highlights: [
-                'Browse by category',
-                'Fixed, range or on-request pricing on every product',
-                'Compare up to four products side by side',
-            ],
-            link: { label: 'Browse products', href: productsIndex() },
+        summary: site?.description?.trim() || DEFAULT_SUMMARY,
+        story: [
+            'Plants and buildings depend on power and control systems that cannot afford to stop. When something fails, the equipment, the engineers and the know-how are usually spread across several suppliers, and the time lost between them is time the line stands still.',
+            `${siteName} brings them together. We source the equipment, engineer and install the system, and stay on to maintain it, so you deal with one team that is responsible from the first survey to the last spare part.`,
+        ],
+        images: {
+            hero: {
+                src: `${IMAGE_BASE}/hero-substation.webp`,
+                alt: 'Power transformer and switchgear in an electrical substation',
+            },
+            heroInset: {
+                src: `${IMAGE_BASE}/technician-testing.webp`,
+                alt: 'Technician in insulated gloves testing a control panel with a multimeter',
+            },
+            story: {
+                src: `${IMAGE_BASE}/engineer-hmi.webp`,
+                alt: 'Engineer in a hard hat operating an HMI touch panel on a plant',
+            },
         },
-        capabilities: [
+        facts,
+        scopes: [
             {
-                id: 'rfq',
-                title: 'Requests for quotation',
-                description:
-                    'Describe what you need, even if it isn’t listed, attach drawings, and receive a quotation with a clear validity date.',
-                Icon: FileText,
-                link: { label: 'Post an RFQ', href: rfqsCreate() },
+                id: 'services',
+                label: 'Engineering services',
+                summary:
+                    'Seven disciplines our engineers design, install, commission and maintain.',
+                image: {
+                    src: `${IMAGE_BASE}/automation-panel.webp`,
+                    alt: 'Automation control cabinet with terminal blocks and I/O modules',
+                },
+                cta: { label: 'View our services', href: '/services' },
+                groups: SERVICE_GROUPS,
             },
             {
-                id: 'inquiries',
-                title: 'Purchase inquiries',
-                description:
-                    'Ask about listed products with the quantities you need, and our team replies with an offer.',
-                Icon: MessageSquareText,
-                link: { label: 'Send an inquiry', href: inquiriesCreate() },
-            },
-            {
-                id: 'order-requests',
-                title: 'Confirmed order requests',
-                description:
-                    'Order from your cart. Our team confirms quantities and pricing before it becomes an order.',
-                Icon: ClipboardCheck,
-            },
-            {
-                id: 'credit',
-                title: 'Credit for companies',
-                description:
-                    'Approved companies can buy on credit within an agreed limit and credit period.',
-                Icon: CreditCard,
-            },
-            {
-                id: 'delivery',
-                title: 'Delivery that fits the job',
-                description:
-                    'Courier, air or sea freight, or pickup, with an expected delivery date shown on your confirmed orders.',
-                Icon: Truck,
+                id: 'supply',
+                label: 'Equipment supply',
+                summary:
+                    'Eight product ranges we source, from cables to PLCs and spare parts.',
+                image: {
+                    src: `${IMAGE_BASE}/distribution-board.webp`,
+                    alt: 'Distribution board fitted with miniature circuit breakers and colour-coded wiring',
+                },
+                cta: { label: 'Browse products', href: '/products' },
+                groups: SUPPLY_GROUPS,
             },
         ],
         steps: [
             {
-                id: 'discover',
-                title: 'Discover',
+                id: 'assess',
+                title: 'Assess',
                 description:
-                    'Search the catalogue by category and sub-category, check pricing and compare products.',
+                    'We visit the site, review drawings and understand the problem before proposing anything.',
+                Icon: ScanSearch,
+                offer: { label: 'Consultations', href: '/consultations' },
             },
             {
-                id: 'request',
-                title: 'Request',
+                id: 'engineer',
+                title: 'Engineer',
                 description:
-                    'Send an order request, an RFQ or an inquiry, whichever fits what you need.',
+                    'We design the solution and select equipment to your specification and standards.',
+                Icon: Ruler,
+                offer: { label: 'Engineering services', href: '/services' },
             },
             {
-                id: 'confirm',
-                title: 'Confirm',
+                id: 'deliver',
+                title: 'Supply & install',
                 description:
-                    'Our team reviews it, confirms price and quantity, and sources the goods.',
+                    'We supply original equipment, then install, test and commission it with documentation.',
+                Icon: ClipboardCheck,
+                offer: { label: 'Equipment supply', href: '/products' },
             },
             {
-                id: 'receive',
-                title: 'Receive',
+                id: 'support',
+                title: 'Support',
                 description:
-                    'Goods are dispatched by the right delivery method, and you follow status and payment in your account.',
+                    'We stay on for maintenance, spare parts and troubleshooting after handover.',
+                Icon: Headset,
+                offer: { label: 'Maintenance support', href: '/services' },
             },
         ],
-        audiences: [
-            {
-                id: 'customers',
-                label: 'Customers',
-                title: 'For individual buyers',
-                description:
-                    'Buy industrial products for your own projects, with the same tools businesses use.',
-                points: [
-                    'Send order requests, RFQs and inquiries',
-                    'Follow order and payment status in your account',
-                    'Compare products before you commit',
-                ],
-                Icon: UserRound,
-                image: '/images/about/audience-customers.webp',
-                imageAlt: 'Buyer checking a part with a digital caliper',
-                cta: { label: 'Create an account', href: register() },
-            },
-            {
-                id: 'companies',
-                label: 'Companies',
-                title: 'For teams buying for a business',
-                description:
-                    'Link your account to your registered company and buy together.',
-                points: [
-                    'Authorised members see the requests placed for your company',
-                    'Credit accounts with an agreed limit and credit period',
-                    'Quotations with clear validity dates',
-                ],
-                Icon: Building2,
-                image: '/images/about/audience-companies.webp',
-                imageAlt: 'Team reviewing an order together on site',
-                cta: { label: 'Register your company', href: register() },
-            },
-            {
-                id: 'vendors',
-                label: 'Vendors',
-                title: `For suppliers selling on ${siteName}`,
-                description:
-                    'Reach buyers across every category of the catalogue.',
-                points: [
-                    'Product listings reviewed before they are published',
-                    'Receive RFQs for the products you supply',
-                    'Accept purchase orders from your vendor dashboard',
-                ],
-                Icon: Store,
-                image: '/images/about/audience-vendors.webp',
-                imageAlt: 'Supplier packing an order for dispatch',
-                cta: { label: 'Become a vendor', href: register() },
-            },
-        ],
-        // Tags name only product types the catalogue actually lists. Photos: the electrical shot is the
-        // site's own; the rest are Unsplash License (free, no attribution).
-        industries,
-        principles: [
-            {
-                id: 'clear-pricing',
-                title: 'Clear pricing',
-                description:
-                    'Fixed, range or on-request prices, confirmed in your quotation or order before you commit.',
-                Icon: ReceiptText,
-            },
-            {
-                id: 'reviewed-listings',
-                title: 'Reviewed listings',
-                description: `Every product listing is checked by our team before it goes live on ${siteName}.`,
-                Icon: BadgeCheck,
-            },
-            {
-                id: 'built-for-business',
-                title: 'Built for business',
-                description:
-                    'Company accounts, credit terms and purchase orders that match how businesses really buy.',
-                Icon: Building2,
-            },
-            {
-                id: 'follow-through',
-                title: 'People who follow through',
-                description: `The ${siteName} team confirms every order request and stays involved through delivery.`,
-                Icon: Handshake,
-            },
-        ],
-        message,
     };
 }
