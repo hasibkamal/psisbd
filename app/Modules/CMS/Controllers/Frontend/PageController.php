@@ -27,9 +27,4 @@ class PageController extends Controller
             ],
         ]);
     }
-
-    public function contact(): Response
-    {
-        return Inertia::render('CMS/Frontend/page/contact-us');
-    }
 }

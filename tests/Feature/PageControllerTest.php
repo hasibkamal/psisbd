@@ -40,14 +40,6 @@ test('guests can view the help center page', function () {
     );
 });
 
-test('guests can view the contact page', function () {
-    $response = $this->get(route('cms.contact.index'));
-
-    $response->assertOk()->assertInertia(fn ($page) => $page
-        ->component('CMS/Frontend/page/contact-us', false)
-    );
-});
-
 test('guests can view the privacy policy page', function () {
     $response = $this->get(route('cms.privacy-policy.index'));
 

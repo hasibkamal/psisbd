@@ -15,6 +15,9 @@ enum CmsPermission: string
     case TestimonialCreate = 'cms.testimonial.create';
     case TestimonialEdit = 'cms.testimonial.edit';
     case TestimonialDelete = 'cms.testimonial.delete';
+    case ContactView = 'cms.contact.view';
+    case ContactEdit = 'cms.contact.edit';
+    case ContactDelete = 'cms.contact.delete';
     case ConfigurationView = 'cms.configuration.view';
     case ConfigurationCreate = 'cms.configuration.create';
     case ConfigurationEdit = 'cms.configuration.edit';
