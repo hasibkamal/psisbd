@@ -3,6 +3,7 @@
 // app/Modules/CMS/Routes/admin.php
 
 use App\Modules\CMS\Controllers\Admin\ConfigurationController;
+use App\Modules\CMS\Controllers\Admin\ContactController;
 use App\Modules\CMS\Controllers\Admin\ErrorLogsController;
 use App\Modules\CMS\Controllers\Admin\SliderController;
 use App\Modules\CMS\Controllers\Admin\TestimonialController;
@@ -27,6 +28,13 @@ Route::middleware(['web', 'auth', 'check'])->group(function () {
 
     Route::post('admin/cms/testimonials/{testimonial}/toggle-active', [TestimonialController::class, 'toggleActive'])
         ->name('admin.cms.testimonials.toggle-active');
+
+    Route::resource('admin/cms/contacts', ContactController::class)
+        ->only(['index', 'show', 'destroy'])
+        ->names('admin.cms.contacts');
+
+    Route::post('admin/cms/contacts/{contact}/toggle-read', [ContactController::class, 'toggleRead'])
+        ->name('admin.cms.contacts.toggle-read');
 
     Route::prefix('admin/cms/configuration')
         ->name('admin.cms.configuration.')

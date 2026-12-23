@@ -29,8 +29,17 @@ export default function ContactUsForm({ topics }: ContactUsFormProps) {
         ? requestedTopic
         : '';
 
-    const { values, errors, submitted, setValue, touch, submit, close, reset } =
-        useContactForm(initialTopic);
+    const {
+        values,
+        errors,
+        submitted,
+        processing,
+        setValue,
+        touch,
+        submit,
+        close,
+        reset,
+    } = useContactForm(initialTopic);
 
     return (
         <section
@@ -201,9 +210,11 @@ export default function ContactUsForm({ topics }: ContactUsFormProps) {
                 <div className="mt-8 flex justify-end border-t border-gray-100 pt-6">
                     <button
                         type="submit"
-                        className={`group h-12 w-full px-7 text-sm sm:w-auto sm:text-base ${contactGradientButtonClass}`}
+                        disabled={processing}
+                        aria-busy={processing}
+                        className={`group h-12 w-full px-7 text-sm disabled:cursor-wait disabled:opacity-70 sm:w-auto sm:text-base ${contactGradientButtonClass}`}
                     >
-                        Send message
+                        {processing ? 'Sending…' : 'Send message'}
                         <Send className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </button>
                 </div>

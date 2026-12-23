@@ -3,11 +3,13 @@
 namespace App\Modules\CMS\Providers;
 
 use App\Modules\CMS\Models\Configuration;
+use App\Modules\CMS\Models\Contact;
 use App\Modules\CMS\Models\ErrorLog;
 use App\Modules\CMS\Models\Slider;
 use App\Modules\CMS\Models\Testimonial;
 use App\Modules\CMS\Observers\ConfigurationObserver;
 use App\Modules\CMS\Policies\ConfigurationPolicy;
+use App\Modules\CMS\Policies\ContactPolicy;
 use App\Modules\CMS\Policies\ErrorLogPolicy;
 use App\Modules\CMS\Policies\SliderPolicy;
 use App\Modules\CMS\Policies\TestimonialPolicy;
@@ -42,6 +44,7 @@ class CMSServiceProvider extends ServiceProvider
         Gate::policy(Slider::class, SliderPolicy::class);
         Gate::policy(Testimonial::class, TestimonialPolicy::class);
         Gate::policy(Configuration::class, ConfigurationPolicy::class);
+        Gate::policy(Contact::class, ContactPolicy::class);
         Gate::policy(ErrorLog::class, ErrorLogPolicy::class);
 
         Configuration::observe(ConfigurationObserver::class);

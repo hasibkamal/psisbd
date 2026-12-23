@@ -162,6 +162,13 @@ export const navigation: NavigationTree[] = [
                 permission: 'cms.testimonial.view',
             },
             {
+                id: 'cms.contacts',
+                type: 'item',
+                path: '/admin/cms/contacts',
+                title: 'Contact Messages',
+                permission: 'cms.contact.view',
+            },
+            {
                 id: 'cms.configurations',
                 type: 'item',
                 path: '/admin/cms/configuration',

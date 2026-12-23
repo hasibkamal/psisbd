@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
 
 import type {
@@ -63,8 +64,8 @@ function validateField(
 /**
  * State for the single-step contact form.
  *
- * TODO: sending is not decided yet (user, 2026-12-23). A valid submit only opens the thank-you
- * popup; nothing is stored or sent. Wire `submit` to the chosen delivery before launch.
+ * A valid submit posts to `ContactController@store` (saved in the `contacts` table for the admin
+ * panel); success opens the thank-you popup, and server validation errors appear on their fields.
  *
  * Errors appear when a field loses focus or on submit, clear as soon as the visitor edits the
  * field, and the first invalid field receives focus so keyboard and screen-reader users land on it.
@@ -78,6 +79,7 @@ export function useContactForm(initialTopic = '') {
     }));
     const [errors, setErrors] = useState<ContactUsFormErrors>({});
     const [submitted, setSubmitted] = useState(false);
+    const [processing, setProcessing] = useState(false);
 
     const setValue = useCallback((field: ContactUsFormField, value: string) => {
         setValues((current) => ({ ...current, [field]: value }));
@@ -99,7 +101,19 @@ export function useContactForm(initialTopic = '') {
         [values],
     );
 
+    const focusField = useCallback((field: ContactUsFormField) => {
+        requestAnimationFrame(() =>
+            document
+                .querySelector<HTMLElement>(`[data-contact-field="${field}"]`)
+                ?.focus(),
+        );
+    }, []);
+
     const submit = useCallback(() => {
+        if (processing) {
+            return;
+        }
+
         const nextErrors: ContactUsFormErrors = {};
 
         for (const field of FIELDS) {
@@ -115,19 +129,34 @@ export function useContactForm(initialTopic = '') {
         const firstInvalid = FIELDS.find((field) => nextErrors[field]);
 
         if (firstInvalid) {
-            requestAnimationFrame(() =>
-                document
-                    .querySelector<HTMLElement>(
-                        `[data-contact-field="${firstInvalid}"]`,
-                    )
-                    ?.focus(),
-            );
+            focusField(firstInvalid);
 
             return;
         }
 
-        setSubmitted(true);
-    }, [values]);
+        router.post(
+            '/contact',
+            { ...values },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setProcessing(true),
+                onSuccess: () => setSubmitted(true),
+                onError: (serverErrors) => {
+                    setErrors(serverErrors as ContactUsFormErrors);
+
+                    const firstServerInvalid = FIELDS.find(
+                        (field) => serverErrors[field],
+                    );
+
+                    if (firstServerInvalid) {
+                        focusField(firstServerInvalid);
+                    }
+                },
+                onFinish: () => setProcessing(false),
+            },
+        );
+    }, [values, processing, focusField]);
 
     /** Closes the popup. */
     const close = useCallback(() => setSubmitted(false), []);
@@ -142,6 +171,7 @@ export function useContactForm(initialTopic = '') {
         values,
         errors,
         submitted,
+        processing,
         setValue,
         touch,
         submit,
