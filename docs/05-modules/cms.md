@@ -77,7 +77,7 @@ Fields: `user_id` (nullable), `message`, `context` (JSON, nullable), `file`, `li
 | `Admin/ErrorLogsController` | Admin | Paginated, searchable error-log list (sortable by `message`, `created_at`) |
 | `Api/SliderApiController` | API | Slider list/detail (Sanctum) |
 | `Api/ConfigurationApiController` | API | Configuration list/detail (Sanctum) |
-| `Frontend/HomeController` | Web | Homepage payload: active sliders, active categories (no sub-categories), published products grouped by category, up to 12 featured published products |
+| `Frontend/HomeController` | Web | Homepage payload: active sliders, up to 12 featured published products, up to 8 published services and 6 published consultations |
 | `Frontend/PageController` | Web | `about` (with live category count) and `contact` |
 
 ## Routes

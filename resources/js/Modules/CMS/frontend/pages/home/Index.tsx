@@ -1,7 +1,6 @@
 import { Head } from '@inertiajs/react';
 import HomePage from '@/Modules/CMS/frontend/components/home/HomePage';
 import type {
-    HomeCategory,
     HomeConsultation,
     HomeProduct,
     HomeService,
@@ -10,7 +9,6 @@ import type {
 
 interface HomeIndexProps {
     sliders: HomeSlider[];
-    categories: HomeCategory[];
     featuredProducts: HomeProduct[];
     services: HomeService[];
     consultations: HomeConsultation[];
@@ -18,7 +16,6 @@ interface HomeIndexProps {
 
 export default function HomeIndex({
     sliders = [],
-    categories = [],
     featuredProducts = [],
     services = [],
     consultations = [],
@@ -34,7 +31,6 @@ export default function HomeIndex({
 
             <HomePage
                 sliders={sliders}
-                categories={categories}
                 featuredProducts={featuredProducts}
                 services={services}
                 consultations={consultations}

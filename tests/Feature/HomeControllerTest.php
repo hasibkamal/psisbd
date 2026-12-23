@@ -6,10 +6,7 @@ use App\Modules\Product\Models\Product;
 use App\Modules\Product\Models\ProductCategory;
 use Inertia\Testing\AssertableInertia;
 
-test('home page renders real categories and sliders via inertia props', function () {
-    ProductCategory::factory()->create([
-        'name' => 'Phones',
-    ]);
+test('home page renders active sliders via inertia props and no category showcase', function () {
     Slider::factory()->active()->create(['title' => 'Summer Sale']);
     Slider::factory()->inactive()->create(['title' => 'Hidden Slide']);
 
@@ -22,33 +19,11 @@ test('home page renders real categories and sliders via inertia props', function
         expect($props['sliders'])->toHaveCount(1);
         expect($props['sliders'][0]['title'])->toBe('Summer Sale');
 
-        expect($props)->not->toHaveKeys(['departments', 'featuredBrands', 'departmentMenu']);
-
-        expect($props['categories'])->toHaveCount(1);
-        expect($props['categories'][0]['name'])->toBe('Phones');
-        expect($props['categories'][0])->not->toHaveKey('children');
+        expect($props)->not->toHaveKeys(['categories', 'departments', 'featuredBrands', 'departmentMenu']);
     });
 });
 
-test('home page excludes inactive categories', function () {
-    ProductCategory::factory()->create([
-        'status' => 'active',
-    ]);
-    ProductCategory::factory()->create([
-        'status' => 'inactive',
-    ]);
-
-    $response = $this->get(route('cms.index'));
-
-    $response->assertOk();
-    $response->assertInertia(function (AssertableInertia $page) {
-        $props = $page->toArray()['props'];
-
-        expect($props['categories'])->toHaveCount(1);
-    });
-});
-
-test('home page passes featured products and per-category products via inertia props', function () {
+test('home page passes only published featured products via inertia props', function () {
     $category = ProductCategory::factory()->create();
 
     $featured = Product::factory()->featured()->create([
@@ -58,34 +33,28 @@ test('home page passes featured products and per-category products via inertia p
     ]);
     $featured->update(['image' => 'uploads/products/featured.jpg']);
 
-    $categoryProduct = Product::factory()->create([
+    Product::factory()->create([
         'category_id' => $category->id,
         'status' => ProductStatus::Published,
         'is_featured' => false,
         'name' => 'Category Widget',
     ]);
 
-    Product::factory()->create([
+    Product::factory()->featured()->create([
         'category_id' => $category->id,
         'status' => ProductStatus::Draft,
-        'is_featured' => false,
         'name' => 'Draft Widget',
     ]);
 
     $response = $this->get(route('cms.index'));
 
     $response->assertOk();
-    $response->assertInertia(function (AssertableInertia $page) use ($categoryProduct) {
+    $response->assertInertia(function (AssertableInertia $page) {
         $props = $page->toArray()['props'];
 
         expect($props['featuredProducts'])->toHaveCount(1);
         expect($props['featuredProducts'][0]['title'])->toBe('Featured Widget');
         expect($props['featuredProducts'][0]['image'])->toContain('uploads/products/featured.jpg');
-
-        $categoryProducts = $props['categories'][0]['products'];
-        expect($categoryProducts)->toHaveCount(2);
-        expect(collect($categoryProducts)->pluck('id'))
-            ->toContain($categoryProduct->id);
     });
 });
 
@@ -104,23 +73,15 @@ test('home page featured products no longer carry a price', function () {
     });
 });
 
-test('home page passes category image url, or null when the category has no image', function () {
-    $withImage = ProductCategory::factory()->create([
-        'image' => 'categories/phones.png',
-    ]);
-    $withoutImage = ProductCategory::factory()->create([
-        'image' => null,
-    ]);
+test('home page category menu excludes inactive categories', function () {
+    ProductCategory::factory()->create(['status' => 'active']);
+    ProductCategory::factory()->create(['status' => 'inactive']);
 
-    $response = $this->get(route('cms.index'));
-
-    $response->assertOk();
-    $response->assertInertia(function (AssertableInertia $page) use ($withImage, $withoutImage) {
-        $categories = collect($page->toArray()['props']['categories'])->keyBy('id');
-
-        expect($categories[$withImage->id]['image'])->toContain('categories/phones.png');
-        expect($categories[$withoutImage->id]['image'])->toBeNull();
-    });
+    $this->get(route('cms.index'))
+        ->assertOk()
+        ->assertInertia(function (AssertableInertia $page) {
+            expect($page->toArray()['props']['categoryMenu'])->toHaveCount(1);
+        });
 });
 
 test('home page category menu lists categories by sort order ascending', function () {
@@ -131,7 +92,7 @@ test('home page category menu lists categories by sort order ascending', functio
     $this->get(route('cms.index'))
         ->assertOk()
         ->assertInertia(function (AssertableInertia $page) {
-            expect(collect($page->toArray()['props']['categories'])->pluck('name')->all())
+            expect(collect($page->toArray()['props']['categoryMenu'])->pluck('name')->all())
                 ->toBe(['First', 'Second', 'Third']);
         });
 });

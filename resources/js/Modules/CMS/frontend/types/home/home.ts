@@ -16,16 +16,6 @@ export interface HomeProduct {
     image?: string | null;
 }
 
-/** A category as `HomeController::mapCategory()` sends it, with up to 6 of its published products. */
-export interface HomeCategory {
-    id: number;
-    name: string;
-    slug: string;
-    image: string | null;
-    icon: null;
-    products: HomeProduct[];
-}
-
 /** A published service as `HomeController::mapOffering()` sends it. */
 export interface HomeService {
     id: number;
