@@ -43,64 +43,68 @@ function serviceIcon(name: string): LucideIcon {
     return SERVICE_ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? Wrench;
 }
 
-function ServiceCard({
-    service,
-    index,
-}: {
-    service: HomeService;
-    index: number;
-}) {
+/**
+ * A service card: the service's image on top (or, with none uploaded or if it fails to load, a
+ * branded panel with the service's icon), then its name and summary.
+ */
+function ServiceCard({ service }: { service: HomeService }) {
     const [imageFailed, setImageFailed] = useState(false);
     const icon = serviceIcon(service.name);
     const showImage = Boolean(service.image) && !imageFailed;
 
     return (
         <Link
-            href={SERVICES_URL}
-            className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white p-6 ring-1 ring-gray-200/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 hover:ring-primary/25 sm:p-7"
+            href={`${SERVICES_URL}/${service.slug}`}
+            className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-gray-200/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 hover:ring-primary/25"
         >
-            <span
+            <div
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-primary to-electric-500 transition-transform duration-500 group-hover:scale-x-100"
-            />
-
-            {showImage && (
-                <div className="-mx-6 -mt-6 mb-6 aspect-[16/9] overflow-hidden bg-gray-100 sm:-mx-7 sm:-mt-7">
+                className="relative isolate aspect-video overflow-hidden bg-linear-to-br from-primary-700 via-primary-800 to-primary-950"
+            >
+                {showImage ? (
                     <img
                         src={service.image ?? undefined}
                         alt=""
                         loading="lazy"
+                        decoding="async"
                         onError={() => setImageFailed(true)}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                </div>
-            )}
-
-            <div className="flex items-start justify-between gap-4">
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-primary/8 text-primary transition-colors duration-300 group-hover:bg-primary group-hover:text-white">
-                    {createElement(icon, {
-                        className: 'h-6 w-6',
-                        strokeWidth: 1.7,
-                    })}
-                </span>
-                <span className="text-sm font-semibold text-gray-300 tabular-nums transition-colors group-hover:text-electric-500">
-                    {String(index + 1).padStart(2, '0')}
-                </span>
+                ) : (
+                    <>
+                        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(255_255_255/0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.07)_1px,transparent_1px)] mask-[radial-gradient(ellipse_at_top_left,black,transparent_80%)] bg-size-[28px_28px]" />
+                        <div className="absolute -top-12 -right-12 h-40 w-40 rounded-full bg-electric-500/25 blur-3xl" />
+                        {createElement(icon, {
+                            strokeWidth: 0.8,
+                            className:
+                                'absolute -right-4 -bottom-4 h-32 w-32 text-white/10 transition-transform duration-700 ease-out group-hover:scale-110 group-hover:-rotate-6',
+                        })}
+                        <span className="absolute top-1/2 left-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl bg-white/10 text-electric-300 ring-1 ring-white/20 backdrop-blur-sm">
+                            {createElement(icon, {
+                                className: 'h-7 w-7',
+                                strokeWidth: 1.6,
+                            })}
+                        </span>
+                    </>
+                )}
+                <span className="absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-linear-to-r from-primary to-electric-500 transition-transform duration-500 group-hover:scale-x-100" />
             </div>
 
-            <h3 className="mt-5 text-lg leading-snug font-semibold text-gray-900 transition-colors group-hover:text-primary">
-                {service.name}
-            </h3>
-            {service.summary && (
-                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-gray-600">
-                    {service.summary}
-                </p>
-            )}
+            <div className="flex flex-1 flex-col p-6 sm:p-7">
+                <h3 className="line-clamp-2 text-lg leading-snug font-semibold wrap-break-word text-gray-900 transition-colors group-hover:text-primary">
+                    {service.name}
+                </h3>
+                {service.summary && (
+                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed wrap-break-word text-gray-600">
+                        {service.summary}
+                    </p>
+                )}
 
-            <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-semibold text-primary">
-                Learn more
-                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </span>
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-semibold text-primary">
+                    Learn more
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </span>
+            </div>
         </Link>
     );
 }
@@ -160,7 +164,7 @@ const ServicesSection = ({ services }: ServicesSectionProps) => {
                             }}
                             className={revealClasses(gridVisible)}
                         >
-                            <ServiceCard service={service} index={index} />
+                            <ServiceCard service={service} />
                         </div>
                     ))}
 
@@ -171,7 +175,7 @@ const ServicesSection = ({ services }: ServicesSectionProps) => {
                     >
                         <Link
                             href="/contact"
-                            className="group relative isolate flex h-full min-h-56 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-primary-700 via-primary-800 to-primary-950 p-6 text-white shadow-lg shadow-primary-900/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary-900/30 sm:p-7"
+                            className="group relative isolate flex h-full min-h-56 flex-col justify-between overflow-hidden rounded-2xl bg-linear-to-br from-primary-700 via-primary-800 to-primary-950 p-6 text-white shadow-lg shadow-primary-900/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary-900/30 sm:p-7"
                         >
                             <Cog
                                 aria-hidden="true"

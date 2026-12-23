@@ -6,6 +6,7 @@ use App\Modules\Product\Enums\ConsultationStatus;
 use App\Modules\Product\Models\Consultation;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class ConsultationRepository
 {
@@ -102,6 +103,44 @@ class ConsultationRepository
     public function toggleFeatured(Consultation $consultation): bool
     {
         return $consultation->update(['is_featured' => ! $consultation->is_featured]);
+    }
+
+    /**
+     * Published, non-archived consultations for the public list, in the admin's display order.
+     *
+     * @return Collection<int, Consultation>
+     */
+    public function getPublished(): Collection
+    {
+        return $this->publishedQuery()
+            ->orderByRaw('sort_order IS NULL')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * Other published consultations for a consultation's detail page, featured first.
+     *
+     * @return Collection<int, Consultation>
+     */
+    public function getOthers(Consultation $consultation, int $limit = 4): Collection
+    {
+        return $this->publishedQuery()
+            ->whereKeyNot($consultation->getKey())
+            ->orderByDesc('is_featured')
+            ->orderByRaw('sort_order IS NULL')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    private function publishedQuery(): Builder
+    {
+        return Consultation::query()
+            ->withoutArchived()
+            ->status(ConsultationStatus::Published);
     }
 
     private function applyFilters(?string $search, ?string $status, ?bool $isFeatured): Builder

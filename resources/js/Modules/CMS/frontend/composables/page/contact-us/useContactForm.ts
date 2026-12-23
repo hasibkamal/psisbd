@@ -68,9 +68,14 @@ function validateField(
  *
  * Errors appear when a field loses focus or on submit, clear as soon as the visitor edits the
  * field, and the first invalid field receives focus so keyboard and screen-reader users land on it.
+ *
+ * `initialTopic` pre-selects a topic chip, e.g. when a service page links to `/contact?topic=services`.
  */
-export function useContactForm() {
-    const [values, setValues] = useState<ContactUsFormValues>(EMPTY_VALUES);
+export function useContactForm(initialTopic = '') {
+    const [values, setValues] = useState<ContactUsFormValues>(() => ({
+        ...EMPTY_VALUES,
+        topic: initialTopic,
+    }));
     const [errors, setErrors] = useState<ContactUsFormErrors>({});
     const [submitted, setSubmitted] = useState(false);
 

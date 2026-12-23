@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Send } from 'lucide-react';
 import { createElement } from 'react';
 
@@ -18,11 +19,18 @@ type ContactUsFormProps = Pick<ContactUs, 'topics'>;
 /**
  * One short form (NN/g: ask only what is needed to reply): a topic, name, company, email,
  * phone and the message. Required fields carry an asterisk and optional ones say so (Baymard).
- * A valid submit opens the thank-you popup.
+ * A valid submit opens the thank-you popup. A known `?topic=` in the URL pre-selects that chip.
  */
 export default function ContactUsForm({ topics }: ContactUsFormProps) {
+    const { url } = usePage();
+    const requestedTopic =
+        new URLSearchParams(url.split('?')[1] ?? '').get('topic') ?? '';
+    const initialTopic = topics.some((topic) => topic.id === requestedTopic)
+        ? requestedTopic
+        : '';
+
     const { values, errors, submitted, setValue, touch, submit, close, reset } =
-        useContactForm();
+        useContactForm(initialTopic);
 
     return (
         <section

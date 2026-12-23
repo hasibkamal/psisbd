@@ -6,6 +6,7 @@ use App\Modules\Product\Enums\ServiceStatus;
 use App\Modules\Product\Models\Service;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class ServiceRepository
 {
@@ -102,6 +103,44 @@ class ServiceRepository
     public function toggleFeatured(Service $service): bool
     {
         return $service->update(['is_featured' => ! $service->is_featured]);
+    }
+
+    /**
+     * Published, non-archived services for the public list, in the admin's display order.
+     *
+     * @return Collection<int, Service>
+     */
+    public function getPublished(): Collection
+    {
+        return $this->publishedQuery()
+            ->orderByRaw('sort_order IS NULL')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * Other published services for a service's detail page, featured first.
+     *
+     * @return Collection<int, Service>
+     */
+    public function getOthers(Service $service, int $limit = 4): Collection
+    {
+        return $this->publishedQuery()
+            ->whereKeyNot($service->getKey())
+            ->orderByDesc('is_featured')
+            ->orderByRaw('sort_order IS NULL')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    private function publishedQuery(): Builder
+    {
+        return Service::query()
+            ->withoutArchived()
+            ->status(ServiceStatus::Published);
     }
 
     private function applyFilters(?string $search, ?string $status, ?bool $isFeatured): Builder

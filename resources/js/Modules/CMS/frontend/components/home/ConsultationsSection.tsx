@@ -72,7 +72,7 @@ function ConsultationCard({
 
     return (
         <Link
-            href={CONSULTATIONS_URL}
+            href={`${CONSULTATIONS_URL}/${consultation.slug}`}
             className="group relative isolate flex h-full flex-col justify-between overflow-hidden rounded-2xl bg-primary-950 p-5 text-white shadow-lg shadow-primary-900/10 transition-shadow duration-300 outline-none hover:shadow-xl hover:shadow-primary-900/25 focus-visible:ring-2 focus-visible:ring-electric-400 focus-visible:ring-offset-2 sm:p-6"
         >
             {/* Media: the consultation image, or a branded blueprint panel. */}
