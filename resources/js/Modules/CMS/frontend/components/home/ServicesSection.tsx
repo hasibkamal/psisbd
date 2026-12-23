@@ -56,7 +56,7 @@ function ServiceCard({
 
     return (
         <Link
-            href={SERVICES_URL}
+            href={`${SERVICES_URL}/${service.slug}`}
             className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white p-6 ring-1 ring-gray-200/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 hover:ring-primary/25 sm:p-7"
         >
             <span

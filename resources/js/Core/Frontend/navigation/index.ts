@@ -160,7 +160,7 @@ export interface MainNavItem {
 
 /**
  * The storefront's main menu, shown in the desktop/tablet header bar and the
- * mobile drawer. `/services` and `/consultations` have no pages yet.
+ * mobile drawer.
  */
 export const mainNavItems: MainNavItem[] = [
     { name: 'Home', href: '/' },

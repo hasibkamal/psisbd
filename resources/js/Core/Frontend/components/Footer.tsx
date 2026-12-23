@@ -365,7 +365,9 @@ export function Footer() {
                                 <ul className="space-y-3.5">
                                     {services.map((service) => (
                                         <li key={service.id}>
-                                            <FooterLink href={SERVICES_URL}>
+                                            <FooterLink
+                                                href={`${SERVICES_URL}/${service.slug}`}
+                                            >
                                                 {service.name}
                                             </FooterLink>
                                         </li>
