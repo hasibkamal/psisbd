@@ -16,7 +16,8 @@ test('service seeder seeds published services once', function () {
     expect(Service::count())->toBe(8)
         ->and(Service::where('status', '!=', ServiceStatus::Published->value)->count())->toBe(0)
         ->and($service->is_featured)->toBeTrue()
-        ->and($service->published_at)->not->toBeNull();
+        ->and($service->published_at)->not->toBeNull()
+        ->and($service->image)->toBe('uploads/services/service-placeholder.webp');
 });
 
 test('consultation seeder seeds published consultations once', function () {
@@ -27,5 +28,6 @@ test('consultation seeder seeds published consultations once', function () {
 
     expect(Consultation::count())->toBe(8)
         ->and(Consultation::where('status', '!=', ConsultationStatus::Published->value)->count())->toBe(0)
-        ->and($consultation->is_featured)->toBeTrue();
+        ->and($consultation->is_featured)->toBeTrue()
+        ->and($consultation->image)->toBe('uploads/consultations/consultation-placeholder.webp');
 });

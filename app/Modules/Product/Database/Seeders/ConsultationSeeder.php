@@ -21,7 +21,7 @@ class ConsultationSeeder extends Seeder
                 ['name' => $consultation['name']],
                 [
                     'description' => '<p>'.$consultation['summary'].'</p><ul><li>'.implode('</li><li>', $consultation['deliverables']).'</li></ul>',
-                    'image' => null,
+                    'image' => config('misc.uploads.directories.consultations').'/consultation-placeholder.webp',
                     'sort_order' => $index + 1,
                     'is_featured' => $consultation['is_featured'],
                     'seo_meta_title' => $consultation['name'].' Consultation',

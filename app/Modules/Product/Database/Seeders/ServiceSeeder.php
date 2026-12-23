@@ -21,7 +21,7 @@ class ServiceSeeder extends Seeder
                 ['name' => $service['name']],
                 [
                     'description' => '<p>'.$service['summary'].'</p><ul><li>'.implode('</li><li>', $service['scope']).'</li></ul>',
-                    'image' => null,
+                    'image' => config('misc.uploads.directories.services').'/service-placeholder.webp',
                     'sort_order' => $index + 1,
                     'is_featured' => $service['is_featured'],
                     'seo_meta_title' => $service['name'].' Service',
