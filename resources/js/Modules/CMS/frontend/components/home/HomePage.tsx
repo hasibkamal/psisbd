@@ -1,14 +1,12 @@
 import { usePage } from '@inertiajs/react';
 
 import AboutSection from '@/Modules/CMS/frontend/components/home/AboutSection';
-import CategoryShowcase from '@/Modules/CMS/frontend/components/home/CategoryShowcase';
 import ConsultationsSection from '@/Modules/CMS/frontend/components/home/ConsultationsSection';
 import CtaBand from '@/Modules/CMS/frontend/components/home/CtaBand';
 import FeaturedProducts from '@/Modules/CMS/frontend/components/home/FeaturedProducts';
 import HeroSection from '@/Modules/CMS/frontend/components/home/HeroSection';
 import ServicesSection from '@/Modules/CMS/frontend/components/home/ServicesSection';
 import type {
-    HomeCategory,
     HomeCategoryMenuItem,
     HomeConsultation,
     HomeProduct,
@@ -19,7 +17,6 @@ import type {
 
 interface HomePageProps {
     sliders: HomeSlider[];
-    categories: HomeCategory[];
     featuredProducts: HomeProduct[];
     services: HomeService[];
     consultations: HomeConsultation[];
@@ -27,7 +24,6 @@ interface HomePageProps {
 
 const HomePage = ({
     sliders,
-    categories,
     featuredProducts,
     services,
     consultations,
@@ -44,15 +40,11 @@ const HomePage = ({
         <div className="bg-background">
             <HeroSection
                 sliders={sliders}
-                categoriesCount={categoryMenu.length || categories.length}
+                categoriesCount={categoryMenu.length}
                 servicesCount={services.length}
             />
             <AboutSection description={site?.description} />
             <ServicesSection services={services} />
-            <CategoryShowcase
-                categories={categories}
-                categoryMenu={categoryMenu}
-            />
             <FeaturedProducts products={featuredProducts} />
             <ConsultationsSection consultations={consultations} />
             <CtaBand

@@ -26,6 +26,7 @@ export default function FrontendPageAboutUs() {
                 story={about.story}
                 facts={about.facts}
                 scopes={about.scopes}
+                scopeSummary={about.scopeSummary}
                 images={about.images}
             />
             <AboutUsProcess steps={about.steps} />

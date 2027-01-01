@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowRight, ArrowUpRight, Package } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { cn } from '@/Core/Shared/utils/utils';
 import type { Product } from '@/Modules/Product/frontend/types/products/product';
 
 interface ProductCardProps {
@@ -22,7 +23,18 @@ function productSummary(product: Product): string {
         .trim();
 }
 
-/** Product image, or a branded blueprint panel when there is none or it fails to load. */
+/**
+ * Image shapes (width ÷ height) that fill the frame: landscape photos. Anything squarer, taller
+ * or much wider (typically a product cut-out) is shown whole on white instead, so it is never
+ * cropped. The grid frame is 4:3, the list thumbnail square.
+ */
+const FILL_RANGE = { grid: [1.15, 1.8], list: [0.75, 1.6] } as const;
+
+/**
+ * Product image, or a branded blueprint panel when there is none or it fails to load. Photos fill
+ * the frame edge to edge; cut-outs sit whole on white with some breathing room. Starts as "fill"
+ * (same on the server and in the browser) and settles once the image's real shape is known.
+ */
 function ProductMedia({
     product,
     compact = false,
@@ -31,16 +43,36 @@ function ProductMedia({
     compact?: boolean;
 }) {
     const [failed, setFailed] = useState(false);
+    const [fill, setFill] = useState(true);
     const showImage = Boolean(product.image_url) && !failed;
+
+    // Also called from the ref, for images that finished loading before hydration.
+    const measure = (image: HTMLImageElement | null) => {
+        if (!image?.naturalWidth || !image.naturalHeight) {
+            return;
+        }
+
+        const [min, max] = FILL_RANGE[compact ? 'list' : 'grid'];
+        const ratio = image.naturalWidth / image.naturalHeight;
+        setFill(ratio >= min && ratio <= max);
+    };
 
     if (showImage) {
         return (
             <img
+                ref={measure}
                 src={product.image_url ?? undefined}
                 alt={product.name}
                 loading="lazy"
+                decoding="async"
+                onLoad={(event) => measure(event.currentTarget)}
                 onError={() => setFailed(true)}
-                className={`h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105 ${compact ? 'p-3' : 'p-6'}`}
+                className={cn(
+                    'h-full w-full transition-transform duration-500 ease-out group-hover:scale-105',
+                    fill
+                        ? 'object-cover'
+                        : cn('object-contain', compact ? 'p-2' : 'p-5'),
+                )}
             />
         );
     }
@@ -71,7 +103,7 @@ const ProductCard = ({ product, variant = 'grid' }: ProductCardProps) => {
                     aria-hidden="true"
                     className="absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-gradient-to-b from-primary to-electric-500 transition-transform duration-500 group-hover:scale-y-100"
                 />
-                <div className="aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-gradient-to-b from-gray-50 to-gray-100/70 sm:w-32">
+                <div className="relative isolate aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-gray-200/70 sm:w-32">
                     <ProductMedia product={product} compact />
                 </div>
 
@@ -114,16 +146,16 @@ const ProductCard = ({ product, variant = 'grid' }: ProductCardProps) => {
                 className="absolute inset-x-0 top-0 z-10 h-1 origin-left scale-x-0 bg-gradient-to-r from-primary to-electric-500 transition-transform duration-500 group-hover:scale-x-100"
             />
 
-            <div className="relative aspect-[4/3] overflow-hidden border-b border-gray-100 bg-gradient-to-b from-gray-50 to-gray-100/70">
+            <div className="relative isolate aspect-4/3 overflow-hidden border-b border-gray-100 bg-white">
                 <ProductMedia product={product} />
-                {categoryName && (
-                    <span className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-white/90 px-2.5 py-1 text-[0.6875rem] font-semibold tracking-wide text-primary uppercase shadow-sm ring-1 ring-gray-200/80 backdrop-blur-sm">
-                        {categoryName}
-                    </span>
-                )}
             </div>
 
             <div className="flex flex-1 flex-col p-5">
+                {categoryName && (
+                    <p className="mb-1.5 truncate text-[0.6875rem] font-semibold tracking-wider text-electric-600 uppercase">
+                        {categoryName}
+                    </p>
+                )}
                 <h3 className="line-clamp-2 text-base leading-snug font-semibold wrap-anywhere text-gray-900 transition-colors group-hover:text-primary">
                     {/* Stretched link: the whole card is clickable. */}
                     <Link

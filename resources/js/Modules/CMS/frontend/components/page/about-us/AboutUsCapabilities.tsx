@@ -1,18 +1,19 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, ArrowUpRight, ChevronDown, FileText } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, FileText } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { createElement, useState } from 'react';
 
+import { cn } from '@/Core/Shared/utils/utils';
 import type {
     AboutUs,
     AboutUsFact,
     AboutUsScope,
-    AboutUsScopeGroup,
+    AboutUsScopeItem,
 } from '@/Modules/CMS/frontend/types/page/about-us/about-us';
 
 type AboutUsCapabilitiesProps = Pick<
     AboutUs,
-    'story' | 'facts' | 'scopes' | 'images'
+    'story' | 'facts' | 'scopes' | 'scopeSummary' | 'images'
 >;
 
 const linkClass =
@@ -71,57 +72,133 @@ function FactValue({ fact }: { fact: AboutUsFact }) {
     return <span className="text-gray-900">{fact.value}</span>;
 }
 
-/** Detail of one scope group: the full item list. */
-function GroupDetail({ group }: { group: AboutUsScopeGroup }) {
+/**
+ * One "What we do" card: the item's image (or a branded panel with the tab's icon), its name
+ * and a short summary. Phones get a compact row; wider screens a stacked card.
+ */
+function ScopeCard({
+    item,
+    scope,
+}: {
+    item: AboutUsScopeItem;
+    scope: AboutUsScope;
+}) {
+    const [imageFailed, setImageFailed] = useState(false);
+    const showImage = Boolean(item.image) && !imageFailed;
+
     return (
-        <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {group.items.map((item) => (
-                <li
-                    key={item}
-                    className="flex items-start gap-3 text-sm leading-relaxed text-gray-700 sm:text-base"
-                >
-                    <span
-                        aria-hidden="true"
-                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-electric-500"
+        <Link
+            href={item.href}
+            className="group flex h-full items-center gap-4 rounded-2xl bg-white p-3 ring-1 ring-gray-200/80 transition-[box-shadow,transform] duration-300 outline-none hover:-translate-y-1 hover:shadow-xl hover:shadow-primary-900/10 hover:ring-gray-200 focus-visible:ring-2 focus-visible:ring-electric-500 sm:flex-col sm:items-stretch sm:gap-0 sm:p-0"
+        >
+            <div className="relative isolate aspect-square w-20 shrink-0 overflow-hidden rounded-xl bg-linear-to-br from-primary-700 via-primary-800 to-primary-950 min-[400px]:w-24 sm:aspect-video sm:w-full sm:rounded-none sm:rounded-t-2xl">
+                {showImage ? (
+                    <img
+                        src={item.image ?? undefined}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => setImageFailed(true)}
+                        className={cn(
+                            'h-full w-full transition-transform duration-700 ease-out group-hover:scale-105',
+                            scope.containImages
+                                ? 'bg-white object-contain p-1.5 sm:p-4'
+                                : 'object-cover',
+                        )}
                     />
-                    {item}
-                </li>
-            ))}
-        </ul>
+                ) : (
+                    <div
+                        aria-hidden="true"
+                        className="grid h-full w-full place-items-center"
+                    >
+                        {createElement(scope.Icon, {
+                            strokeWidth: 1.2,
+                            className:
+                                'h-10 w-10 text-white/40 transition-transform duration-500 group-hover:scale-110 sm:h-14 sm:w-14',
+                        })}
+                    </div>
+                )}
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col sm:p-5">
+                <h3 className="line-clamp-2 leading-snug font-semibold wrap-break-word text-gray-900 transition-colors group-hover:text-primary">
+                    {item.name}
+                </h3>
+                {item.summary && (
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-gray-600">
+                        {item.summary}
+                    </p>
+                )}
+                <span className="mt-auto hidden items-center gap-1.5 pt-4 text-sm font-semibold text-primary sm:inline-flex">
+                    {scope.cta}
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </span>
+            </div>
+
+            <ArrowRight
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0 text-gray-400 transition-[color,transform] duration-300 group-hover:translate-x-0.5 group-hover:text-primary sm:hidden"
+            />
+        </Link>
+    );
+}
+
+/** Last tile of a tab: the link to the full list, with the live total. */
+function SeeAllCard({ scope }: { scope: AboutUsScope }) {
+    return (
+        <Link
+            href={scope.href}
+            className="group relative isolate flex h-full min-h-24 items-center justify-between gap-4 overflow-hidden rounded-2xl bg-primary-950 p-5 text-white transition-[box-shadow,transform] duration-300 outline-none hover:-translate-y-1 hover:shadow-xl hover:shadow-primary-900/25 focus-visible:ring-2 focus-visible:ring-electric-400 focus-visible:ring-offset-2 sm:flex-col sm:items-start sm:p-6"
+        >
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.08)_1px,transparent_0)] mask-[linear-gradient(to_top_left,black,transparent_75%)] bg-size-[22px_22px]"
+            />
+            <div
+                aria-hidden="true"
+                className="absolute -right-16 -bottom-16 -z-10 h-48 w-48 rounded-full bg-electric-500/20 blur-3xl transition-colors duration-500 group-hover:bg-electric-500/35"
+            />
+            <div>
+                <p className="text-xs font-semibold tracking-wider text-electric-300 uppercase">
+                    See all
+                </p>
+                <p className="mt-1.5 text-lg leading-snug font-semibold text-balance">
+                    All {scope.total.toLocaleString()} {scope.noun}
+                </p>
+            </div>
+            <span
+                aria-hidden="true"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-primary-950 transition-all duration-300 group-hover:scale-110 group-hover:bg-electric-400 group-active:scale-95 sm:self-end"
+            >
+                <ArrowRight className="h-5 w-5" />
+            </span>
+        </Link>
     );
 }
 
 /**
  * "Who we are": a site photo beside the story and a "Company at a glance" sheet of facts.
- * "What we cover": the full scope as an index. Desktop shows the list beside a detail panel;
- * phones expand the chosen group in place, so nothing becomes a wall of text.
+ * "What we do": tabs for services, consultations and equipment, each a grid of live cards
+ * from the admin that open the item, ending with a link to the full list.
  */
 export default function AboutUsCapabilities({
     story,
     facts,
     scopes,
+    scopeSummary,
     images,
 }: AboutUsCapabilitiesProps) {
-    const [scopeId, setScopeId] = useState<AboutUsScope['id']>('services');
-    const [openIds, setOpenIds] = useState<Record<string, string>>({});
-
+    const [scopeId, setScopeId] = useState<AboutUsScope['id'] | null>(null);
     const scope = scopes.find((item) => item.id === scopeId) ?? scopes[0];
-    const activeId = openIds[scope.id] ?? scope.groups[0]?.id;
-    const activeGroup =
-        scope.groups.find((group) => group.id === activeId) ?? scope.groups[0];
 
-    const selectScope = (id: AboutUsScope['id']) => setScopeId(id);
-    const openGroup = (id: string) =>
-        setOpenIds((current) => ({ ...current, [scope.id]: id }));
-
-    // Arrow keys move between the two tabs, as in a native tab strip.
+    // Arrow keys move between the tabs, as in a native tab strip.
     const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
         if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
             return;
         }
 
         event.preventDefault();
-        const index = scopes.findIndex((item) => item.id === scopeId);
+        const index = scopes.findIndex((item) => item.id === scope?.id);
         const next =
             scopes[
                 (index +
@@ -129,7 +206,7 @@ export default function AboutUsCapabilities({
                     scopes.length) %
                     scopes.length
             ];
-        selectScope(next.id);
+        setScopeId(next.id);
         document.getElementById(`about-scope-tab-${next.id}`)?.focus();
     };
 
@@ -199,232 +276,98 @@ export default function AboutUsCapabilities({
                 </div>
             </section>
 
-            {/* ── What we cover ── */}
-            <section
-                aria-labelledby="about-scope"
-                className="bg-white py-16 sm:py-20 lg:py-28"
-            >
-                <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 xl:px-10">
-                    <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                        <div className="max-w-2xl">
-                            <p className="text-sm font-semibold tracking-wider text-electric-600 uppercase">
-                                What we cover
-                            </p>
-                            <h2
-                                id="about-scope"
-                                className="mt-3 text-3xl font-bold tracking-tight text-balance text-gray-900 sm:text-4xl"
-                            >
-                                Our scope of work
-                            </h2>
-                            <p className="mt-4 text-base leading-relaxed text-pretty text-gray-600 sm:text-lg">
-                                {scope.summary}
-                            </p>
-                        </div>
+            {/* ── What we do ── */}
+            {scope && (
+                <section
+                    aria-labelledby="about-scope"
+                    className="bg-white py-16 sm:py-20 lg:py-28"
+                >
+                    <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 xl:px-10">
+                        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                            <div className="max-w-2xl">
+                                <p className="text-sm font-semibold tracking-wider text-electric-600 uppercase">
+                                    What we do
+                                </p>
+                                <h2
+                                    id="about-scope"
+                                    className="mt-3 text-3xl font-bold tracking-tight text-balance text-gray-900 sm:text-4xl"
+                                >
+                                    Engineering, advice and equipment under one
+                                    roof
+                                </h2>
+                                <p className="mt-4 text-base leading-relaxed text-pretty text-gray-600 sm:text-lg">
+                                    {scopeSummary}
+                                </p>
+                            </div>
 
-                        <div
-                            role="tablist"
-                            aria-label="Scope of work"
-                            className="grid grid-cols-2 self-stretch rounded-full bg-gray-100 p-1 sm:inline-grid sm:self-start lg:self-auto"
-                        >
-                            {scopes.map((item) => {
-                                const active = item.id === scope.id;
+                            {scopes.length > 1 && (
+                                <div
+                                    role="tablist"
+                                    aria-label="What we do"
+                                    className="grid auto-cols-fr grid-flow-col self-stretch rounded-full bg-gray-100 p-1 sm:inline-grid sm:self-start lg:self-auto"
+                                >
+                                    {scopes.map((item) => {
+                                        const active = item.id === scope.id;
 
-                                return (
-                                    <button
-                                        key={item.id}
-                                        id={`about-scope-tab-${item.id}`}
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={active}
-                                        aria-controls="about-scope-panel"
-                                        tabIndex={active ? 0 : -1}
-                                        onClick={() => selectScope(item.id)}
-                                        onKeyDown={onTabKeyDown}
-                                        className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-all duration-300 sm:px-5 ${
-                                            active
-                                                ? 'bg-primary text-white shadow-md shadow-primary/20'
-                                                : 'text-gray-600 hover:text-primary'
-                                        }`}
-                                    >
-                                        {item.label}
-                                        <span
-                                            className={`hidden rounded-full px-2 py-0.5 text-xs tabular-nums sm:inline ${
-                                                active
-                                                    ? 'bg-white/15'
-                                                    : 'bg-white text-gray-500'
-                                            }`}
-                                        >
-                                            {item.groups.length}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    <div
-                        id="about-scope-panel"
-                        role="tabpanel"
-                        aria-labelledby={`about-scope-tab-${scope.id}`}
-                        className="mt-10 grid gap-8 lg:mt-12 lg:grid-cols-12 lg:gap-10"
-                    >
-                        {/* Index of groups. On phones the open group expands in place. */}
-                        <ul
-                            key={scope.id}
-                            className="animate-in divide-y divide-gray-100 overflow-hidden rounded-3xl ring-1 ring-gray-200/80 duration-500 fade-in lg:col-span-5"
-                        >
-                            {scope.groups.map((group) => {
-                                const open = group.id === activeGroup?.id;
-                                const detailId = `about-scope-${scope.id}-${group.id}`;
-
-                                return (
-                                    <li key={group.id}>
-                                        <button
-                                            type="button"
-                                            onClick={() => openGroup(group.id)}
-                                            aria-expanded={open}
-                                            aria-controls={detailId}
-                                            className={`group relative flex w-full cursor-pointer items-center gap-4 px-5 py-4 text-left transition-colors sm:px-6 ${
-                                                open
-                                                    ? 'bg-primary/[0.04]'
-                                                    : 'hover:bg-gray-50'
-                                            }`}
-                                        >
-                                            <span
-                                                aria-hidden="true"
-                                                className={`absolute inset-y-0 left-0 w-1 bg-electric-500 transition-opacity ${
-                                                    open
-                                                        ? 'opacity-100'
-                                                        : 'opacity-0'
-                                                }`}
-                                            />
-                                            <span
-                                                className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors ${
-                                                    open
-                                                        ? 'bg-primary text-white'
-                                                        : 'bg-gray-100 text-primary group-hover:bg-white group-hover:ring-1 group-hover:ring-gray-200'
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                id={`about-scope-tab-${item.id}`}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={active}
+                                                aria-controls="about-scope-panel"
+                                                tabIndex={active ? 0 : -1}
+                                                onClick={() =>
+                                                    setScopeId(item.id)
+                                                }
+                                                onKeyDown={onTabKeyDown}
+                                                className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2 text-[0.8125rem] font-semibold transition-all duration-300 sm:px-5 sm:text-sm ${
+                                                    active
+                                                        ? 'bg-primary text-white shadow-md shadow-primary/20'
+                                                        : 'text-gray-600 hover:text-primary'
                                                 }`}
                                             >
-                                                {createElement(group.Icon, {
-                                                    className: 'h-5 w-5',
-                                                    strokeWidth: 1.8,
-                                                })}
-                                            </span>
-                                            <span className="min-w-0 flex-1">
-                                                <span className="block text-xs font-semibold text-gray-400 tabular-nums">
-                                                    {scope.id === 'services'
-                                                        ? `Service ${group.code}`
-                                                        : `Range ${group.code}`}
-                                                </span>
+                                                {item.label}
                                                 <span
-                                                    className={`block leading-snug font-semibold ${
-                                                        open
-                                                            ? 'text-primary'
-                                                            : 'text-gray-900'
+                                                    className={`hidden rounded-full px-2 py-0.5 text-xs tabular-nums sm:inline ${
+                                                        active
+                                                            ? 'bg-white/15'
+                                                            : 'bg-white text-gray-500'
                                                     }`}
                                                 >
-                                                    {group.title}
+                                                    {item.total.toLocaleString()}
                                                 </span>
-                                            </span>
-                                            <ChevronDown
-                                                aria-hidden="true"
-                                                className={`h-5 w-5 shrink-0 text-gray-400 transition-transform duration-300 lg:-rotate-90 ${
-                                                    open
-                                                        ? 'rotate-180 text-primary lg:rotate-0 lg:opacity-0'
-                                                        : ''
-                                                }`}
-                                            />
-                                        </button>
-
-                                        {/* Phones and tablets: the detail opens under its row. */}
-                                        {open && (
-                                            <div
-                                                id={detailId}
-                                                className="animate-in px-5 pt-1 pb-6 duration-300 fade-in sm:px-6 sm:pl-20 lg:hidden"
-                                            >
-                                                <GroupDetail group={group} />
-                                            </div>
-                                        )}
-                                    </li>
-                                );
-                            })}
-                        </ul>
-
-                        {/* Desktop: detail panel beside the index. */}
-                        {activeGroup && (
-                            <div className="hidden lg:col-span-7 lg:block">
-                                <div className="sticky top-28 overflow-hidden rounded-3xl bg-gray-50 ring-1 ring-gray-200/80">
-                                    <div className="relative">
-                                        <img
-                                            key={scope.image.src}
-                                            src={scope.image.src}
-                                            alt={scope.image.alt}
-                                            loading="lazy"
-                                            decoding="async"
-                                            className="aspect-[21/9] w-full animate-in object-cover duration-500 fade-in"
-                                        />
-                                        <div
-                                            aria-hidden="true"
-                                            className="absolute inset-0 bg-gradient-to-t from-primary-950/80 via-primary-950/20 to-transparent"
-                                        />
-                                        <p className="absolute bottom-5 left-8 text-sm font-semibold text-white/80">
-                                            {scope.label}
-                                        </p>
-                                    </div>
-
-                                    <div
-                                        key={activeGroup.id}
-                                        className="animate-in p-8 duration-300 fade-in slide-in-from-bottom-1 xl:p-10"
-                                    >
-                                        <div className="flex items-start gap-4">
-                                            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary text-white">
-                                                {createElement(
-                                                    activeGroup.Icon,
-                                                    {
-                                                        className: 'h-6 w-6',
-                                                        strokeWidth: 1.7,
-                                                    },
-                                                )}
-                                            </span>
-                                            <div>
-                                                <p className="text-sm font-semibold text-electric-600 tabular-nums">
-                                                    {scope.id === 'services'
-                                                        ? `Service ${activeGroup.code}`
-                                                        : `Range ${activeGroup.code}`}
-                                                </p>
-                                                <h3 className="mt-0.5 text-2xl font-bold tracking-tight text-gray-900">
-                                                    {activeGroup.title}
-                                                </h3>
-                                            </div>
-                                        </div>
-
-                                        <div className="mt-7">
-                                            <GroupDetail group={activeGroup} />
-                                        </div>
-
-                                        <Link
-                                            href={scope.cta.href}
-                                            className="group mt-9 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
-                                        >
-                                            {scope.cta.label}
-                                            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                                        </Link>
-                                    </div>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
-                            </div>
-                        )}
-                    </div>
+                            )}
+                        </div>
 
-                    {/* Phones and tablets: one link to the full list below the index. */}
-                    <Link
-                        href={scope.cta.href}
-                        className="group mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-700 lg:hidden"
-                    >
-                        {scope.cta.label}
-                        <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                    </Link>
-                </div>
-            </section>
+                        <ul
+                            key={scope.id}
+                            id="about-scope-panel"
+                            role={scopes.length > 1 ? 'tabpanel' : undefined}
+                            aria-labelledby={
+                                scopes.length > 1
+                                    ? `about-scope-tab-${scope.id}`
+                                    : undefined
+                            }
+                            className="mt-10 grid animate-in gap-3 duration-500 fade-in sm:grid-cols-2 sm:gap-4 lg:mt-12 lg:grid-cols-4 lg:gap-5"
+                        >
+                            {scope.items.map((item) => (
+                                <li key={item.id}>
+                                    <ScopeCard item={item} scope={scope} />
+                                </li>
+                            ))}
+                            <li>
+                                <SeeAllCard scope={scope} />
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+            )}
         </>
     );
 }

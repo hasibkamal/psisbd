@@ -19,6 +19,19 @@ export interface AboutUsSharedProps {
         categories: number;
         products: number;
     };
+    /** "What we do" tabs from `PageController::about()`: up to 7 items each. */
+    scopeServices?: AboutUsScopeItemData[];
+    scopeConsultations?: AboutUsScopeItemData[];
+    scopeCategories?: AboutUsScopeItemData[];
+}
+
+/** One card of a "What we do" tab, as `PageController::mapScopeItem()` sends it. */
+export interface AboutUsScopeItemData {
+    id: number;
+    name: string;
+    slug: string;
+    image: string | null;
+    summary: string;
 }
 
 export interface AboutUsImage {
@@ -41,23 +54,27 @@ export interface AboutUsFact {
     links?: AboutUsLink[];
 }
 
-/** A scope group from the company profile: a service area or a supply range. */
-export interface AboutUsScopeGroup {
-    id: string;
-    code: string;
-    title: string;
-    items: string[];
-    Icon: LucideIcon;
+/** A "What we do" card, with the page it opens. */
+export interface AboutUsScopeItem extends AboutUsScopeItemData {
+    href: string;
 }
 
-/** One side of "What we cover": engineering services or equipment supply. */
+/** One "What we do" tab: services, consultations or equipment, with its live total. */
 export interface AboutUsScope {
-    id: 'services' | 'supply';
+    id: 'services' | 'consultations' | 'equipment';
     label: string;
-    summary: string;
-    image: AboutUsImage;
-    cta: AboutUsLink;
-    groups: AboutUsScopeGroup[];
+    /** How many there are in total, not just the cards shown. */
+    total: number;
+    /** Noun for the "See all" tile, e.g. "services". */
+    noun: string;
+    href: string;
+    /** Link label on each card, e.g. "View service". */
+    cta: string;
+    /** Fit whole images on white (product cutouts) instead of filling the frame with photos. */
+    containImages: boolean;
+    /** Shown on a card whose item has no image. */
+    Icon: LucideIcon;
+    items: AboutUsScopeItem[];
 }
 
 /** A stage of an engagement and the part of the business that handles it. */
@@ -79,6 +96,9 @@ export interface AboutUs {
         story: AboutUsImage;
     };
     facts: AboutUsFact[];
+    /** Sentence under the "What we do" heading, built from the live totals. */
+    scopeSummary: string;
+    /** Tabs that have at least one item. */
     scopes: AboutUsScope[];
     steps: AboutUsStep[];
 }

@@ -1,7 +1,9 @@
 <?php
 
 use App\Modules\CMS\Database\Factories\ConfigurationFactory;
+use App\Modules\Product\Enums\ServiceStatus;
 use App\Modules\Product\Models\ProductCategory;
+use App\Modules\Product\Models\Service;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -29,6 +31,26 @@ test('about us page passes the live category count', function () {
         ->missing('catalogueCounts.departments')
         ->where('catalogueCounts.categories', 2)
         ->missing('catalogueCounts.sub_categories')
+    );
+});
+
+test('about us page passes live "what we do" cards, featured categories first', function () {
+    Service::factory()->create(['name' => 'Panel Building', 'image' => 'uploads/services/panel.webp', 'status' => ServiceStatus::Published]);
+    Service::factory()->draft()->create(['name' => 'Hidden Draft']);
+    ProductCategory::factory()->count(8)->create(['is_featured' => false]);
+    ProductCategory::factory()->create(['name' => 'Compact PLC', 'is_featured' => true, 'sort_order' => 999]);
+    ProductCategory::factory()->create(['name' => 'Inactive Range', 'status' => 'inactive', 'is_featured' => true]);
+
+    $response = $this->get(route('cms.about.index'));
+
+    $response->assertOk()->assertInertia(fn ($page) => $page
+        ->has('scopeServices', 1)
+        ->where('scopeServices.0.name', 'Panel Building')
+        ->where('scopeServices.0.image', fn ($image) => str_contains($image, 'uploads/services/panel.webp'))
+        ->has('scopeServices.0.summary')
+        ->has('scopeConsultations', 0)
+        ->has('scopeCategories', 7)
+        ->where('scopeCategories.0.name', 'Compact PLC')
     );
 });
 
