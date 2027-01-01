@@ -1,23 +1,20 @@
 import { usePage } from '@inertiajs/react';
 import {
-    Building2,
+    Boxes,
     ClipboardCheck,
-    Cpu,
-    Gauge,
     HardHat,
     Headset,
-    PackageCheck,
-    PanelsTopLeft,
-    PlugZap,
+    Lightbulb,
     Ruler,
     ScanSearch,
-    Zap,
 } from 'lucide-react';
 
+import { buildCategoryProductsUrl } from '@/Core/Frontend/utils/productLinks';
 import type {
     AboutUs,
     AboutUsFact,
-    AboutUsScopeGroup,
+    AboutUsScope,
+    AboutUsScopeItemData,
     AboutUsSharedProps,
 } from '@/Modules/CMS/frontend/types/page/about-us/about-us';
 
@@ -31,150 +28,27 @@ const DEFAULT_SUMMARY =
  * hero-substation      unsplash.com/photos/VuR4oHZ3ucc   (American Public Power Association)
  * technician-testing   pexels.com/photo/14319099
  * engineer-hmi         pexels.com/photo/37769419
- * automation-panel     unsplash.com/photos/6mJzISk_Ib4
- * distribution-board   pexels.com/photo/28950842
+ * automation-panel     unsplash.com/photos/6mJzISk_Ib4   (used by the Contact page)
+ * distribution-board   pexels.com/photo/28950842        (no longer used)
  * Replace them with the company's own site photos when available.
  */
 const IMAGE_BASE = '/images/about';
 
-const SERVICE_GROUPS: AboutUsScopeGroup[] = [
-    {
-        id: 'electrical',
-        code: 'A',
-        title: 'Electrical engineering (LV / MV / HV)',
-        items: [
-            'Power system design and installation',
-            'Cabling, earthing and lightning protection',
-            'Testing and commissioning',
-        ],
-        Icon: Zap,
-    },
-    {
-        id: 'switchgear',
-        code: 'B',
-        title: 'Switchgear, substation & power distribution',
-        items: [
-            'Substation and RMU installation',
-            'VCB, ACB and protection relays',
-            'Distribution boards and power factor correction',
-        ],
-        Icon: PlugZap,
-    },
-    {
-        id: 'mcc',
-        code: 'C',
-        title: 'MCC & industrial motor control',
-        items: [
-            'DOL, star-delta and soft starters',
-            'VFD / VSD integration',
-            'MCC panel building and retrofits',
-        ],
-        Icon: Gauge,
-    },
-    {
-        id: 'instrumentation',
-        code: 'D',
-        title: 'Instrumentation & control',
-        items: [
-            'Transmitters, analysers and control valves',
-            'Calibration and loop checks',
-            'Control system wiring and integration',
-        ],
-        Icon: Ruler,
-    },
-    {
-        id: 'automation',
-        code: 'E',
-        title: 'Industrial automation',
-        items: [
-            'PLC, HMI and SCADA programming',
-            'DCS and industrial networks',
-            'Upgrades and migrations',
-        ],
-        Icon: Cpu,
-    },
-    {
-        id: 'building',
-        code: 'F',
-        title: 'Industrial & commercial building electrical',
-        items: [
-            'Lighting, fire alarm, CCTV and access control',
-            'HVAC and lift electrical works',
-            'Energy monitoring',
-        ],
-        Icon: Building2,
-    },
-    {
-        id: 'maintenance',
-        code: 'G',
-        title: 'Maintenance & engineering support',
-        items: [
-            'Preventive and predictive maintenance',
-            'Root cause analysis and shutdown support',
-            'As-built documentation',
-        ],
-        Icon: HardHat,
-    },
-];
+/** "5 services", "1 service": a count with its noun. */
+function plural(
+    count: number,
+    singular: string,
+    pluralForm = `${singular}s`,
+): string {
+    return `${count.toLocaleString()} ${count === 1 ? singular : pluralForm}`;
+}
 
-const SUPPLY_GROUPS: AboutUsScopeGroup[] = [
-    {
-        id: 'power',
-        code: '01',
-        title: 'Electrical power & distribution',
-        items: ['Cables and accessories', 'Distribution boards'],
-        Icon: Zap,
-    },
-    {
-        id: 'substation',
-        code: '02',
-        title: 'Substation & switchgear',
-        items: ['RMU, VCB, ACB, MCCB and MCB', 'Protection relays'],
-        Icon: PlugZap,
-    },
-    {
-        id: 'motor',
-        code: '03',
-        title: 'MCC & motor control',
-        items: ['Contactors, starters and drives', 'Soft starters'],
-        Icon: Gauge,
-    },
-    {
-        id: 'instruments',
-        code: '04',
-        title: 'Instrumentation & control',
-        items: ['Transmitters and gauges', 'Control valves'],
-        Icon: Ruler,
-    },
-    {
-        id: 'automation',
-        code: '05',
-        title: 'Industrial automation',
-        items: ['PLC, HMI and I/O', 'Network components'],
-        Icon: Cpu,
-    },
-    {
-        id: 'building',
-        code: '06',
-        title: 'Building electrical & ELV',
-        items: ['Lighting, fire and security systems', 'Domestic solar'],
-        Icon: Building2,
-    },
-    {
-        id: 'spares',
-        code: '07',
-        title: 'Maintenance spare parts',
-        items: ['Original spares', 'Obsolete part sourcing'],
-        Icon: PanelsTopLeft,
-    },
-    {
-        id: 'materials',
-        code: '08',
-        title: 'Installation & maintenance materials',
-        items: ['Glands, lugs and trays', 'Tools and consumables'],
-        Icon: PackageCheck,
-    },
-];
+/** "a, b and c" */
+function listSentence(parts: string[]): string {
+    return parts.length > 1
+        ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+        : (parts[0] ?? '');
+}
 
 /**
  * About page content. Company facts come from the site configuration and live catalogue
@@ -182,8 +56,13 @@ const SUPPLY_GROUPS: AboutUsScopeGroup[] = [
  * out instead of being filled with an invented claim.
  */
 export function useAboutUs(): AboutUs {
-    const { configuration, catalogueCounts } =
-        usePage<AboutUsSharedProps>().props;
+    const {
+        configuration,
+        catalogueCounts,
+        scopeServices = [],
+        scopeConsultations = [],
+        scopeCategories = [],
+    } = usePage<AboutUsSharedProps>().props;
     const site = configuration?.configuration;
     const siteName = site?.name?.trim() || DEFAULT_NAME;
     const phone = site?.phone?.trim() || null;
@@ -200,14 +79,76 @@ export function useAboutUs(): AboutUs {
                 { label: 'Equipment supply', href: '/products' },
             ],
         },
-        {
-            label: 'Engineering scope',
-            value: `${SERVICE_GROUPS.length} disciplines, from LV/MV/HV power to PLC, SCADA and building systems`,
-        },
     ];
 
+    const services = catalogueCounts?.services ?? scopeServices.length;
+    const consultations =
+        catalogueCounts?.consultations ?? scopeConsultations.length;
     const products = catalogueCounts?.products ?? 0;
-    const categories = catalogueCounts?.categories ?? 0;
+    const categories = catalogueCounts?.categories ?? scopeCategories.length;
+
+    // Each tab links its cards to the page that item opens; empty tabs are left out.
+    const withHref = (
+        items: AboutUsScopeItemData[],
+        href: (item: AboutUsScopeItemData) => string,
+    ) => items.map((item) => ({ ...item, href: href(item) }));
+
+    const scopes = (
+        [
+            {
+                id: 'services',
+                label: 'Services',
+                total: Math.max(services, scopeServices.length),
+                noun: 'services',
+                href: '/services',
+                cta: 'View service',
+                containImages: false,
+                Icon: HardHat,
+                items: withHref(
+                    scopeServices,
+                    (item) => `/services/${item.slug}`,
+                ),
+            },
+            {
+                id: 'consultations',
+                label: 'Consultations',
+                total: Math.max(consultations, scopeConsultations.length),
+                noun: 'consultations',
+                href: '/consultations',
+                cta: 'View consultation',
+                containImages: false,
+                Icon: Lightbulb,
+                items: withHref(
+                    scopeConsultations,
+                    (item) => `/consultations/${item.slug}`,
+                ),
+            },
+            {
+                id: 'equipment',
+                label: 'Equipment',
+                total: Math.max(categories, scopeCategories.length),
+                noun: 'categories',
+                href: '/products',
+                cta: 'Browse products',
+                containImages: true,
+                Icon: Boxes,
+                items: withHref(scopeCategories, (item) =>
+                    buildCategoryProductsUrl({ categorySlug: item.slug }),
+                ),
+            },
+        ] satisfies AboutUsScope[]
+    ).filter((scope) => scope.items.length > 0);
+
+    const offer = [
+        services > 0 && plural(services, 'engineering service'),
+        consultations > 0 && plural(consultations, 'consultation'),
+        categories > 0 &&
+            plural(categories, 'product category', 'product categories'),
+    ].filter((part): part is string => Boolean(part));
+
+    if (offer.length > 0) {
+        facts.push({ label: 'What we offer', value: listSentence(offer) });
+    }
 
     if (products > 0) {
         facts.push({
@@ -263,32 +204,11 @@ export function useAboutUs(): AboutUs {
             },
         },
         facts,
-        scopes: [
-            {
-                id: 'services',
-                label: 'Engineering services',
-                summary:
-                    'Seven disciplines our engineers design, install, commission and maintain.',
-                image: {
-                    src: `${IMAGE_BASE}/automation-panel.webp`,
-                    alt: 'Automation control cabinet with terminal blocks and I/O modules',
-                },
-                cta: { label: 'View our services', href: '/services' },
-                groups: SERVICE_GROUPS,
-            },
-            {
-                id: 'supply',
-                label: 'Equipment supply',
-                summary:
-                    'Eight product ranges we source, from cables to PLCs and spare parts.',
-                image: {
-                    src: `${IMAGE_BASE}/distribution-board.webp`,
-                    alt: 'Distribution board fitted with miniature circuit breakers and colour-coded wiring',
-                },
-                cta: { label: 'Browse products', href: '/products' },
-                groups: SUPPLY_GROUPS,
-            },
-        ],
+        scopeSummary:
+            offer.length > 0
+                ? `${listSentence(offer)}, all handled by one team.`
+                : 'Engineering services, consultations and equipment supply, all handled by one team.',
+        scopes,
         steps: [
             {
                 id: 'assess',
