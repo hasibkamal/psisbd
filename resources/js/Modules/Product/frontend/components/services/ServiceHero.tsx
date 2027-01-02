@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRight, ChevronDown, ChevronRight, Phone } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa6';
 
+import { buildWhatsAppEnquiryUrl } from '@/Core/Frontend/utils/productLinks';
 import { cn } from '@/Core/Shared/utils/utils';
 import ServiceMedia from '@/Modules/Product/frontend/components/services/ServiceMedia';
 import {
@@ -29,6 +31,11 @@ interface ServiceHeroProps {
  */
 export default function ServiceHero({ service, content }: ServiceHeroProps) {
     const { phone } = useServiceContact();
+    const whatsappUrl = buildWhatsAppEnquiryUrl({
+        phone,
+        name: service.name,
+        path: `${SERVICES_URL}/${service.slug}`,
+    });
     const {
         target: leadTarget,
         expanded: leadExpanded,
@@ -125,7 +132,7 @@ export default function ServiceHero({ service, content }: ServiceHeroProps) {
                             </div>
                         )}
 
-                        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                        <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                             <Link
                                 href={SERVICE_CONTACT_URL}
                                 className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-electric-500 px-7 text-sm font-semibold text-primary-950 shadow-lg shadow-electric-500/25 transition-colors duration-300 hover:bg-electric-400 sm:text-base"
@@ -133,6 +140,20 @@ export default function ServiceHero({ service, content }: ServiceHeroProps) {
                                 Discuss this service
                                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                             </Link>
+                            {whatsappUrl && (
+                                <a
+                                    href={whatsappUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#1da851] px-7 text-sm font-semibold whitespace-nowrap text-white transition-colors duration-300 hover:bg-[#189447] sm:text-base"
+                                >
+                                    <FaWhatsapp
+                                        aria-hidden="true"
+                                        className="h-5 w-5"
+                                    />
+                                    Ask on WhatsApp
+                                </a>
+                            )}
                             {phone && (
                                 <a
                                     href={`tel:${phone.replace(/\s/g, '')}`}

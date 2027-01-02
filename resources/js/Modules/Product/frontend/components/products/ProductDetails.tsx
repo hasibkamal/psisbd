@@ -11,8 +11,12 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { createElement, useMemo, useState } from 'react';
+import { FaWhatsapp } from 'react-icons/fa6';
 
-import { buildCategoryProductsUrl } from '@/Core/Frontend/utils/productLinks';
+import {
+    buildCategoryProductsUrl,
+    buildWhatsAppEnquiryUrl,
+} from '@/Core/Frontend/utils/productLinks';
 import { tableWidthToMinWidth } from '@/Core/Shared/utils/rich-text';
 import ProductCard from '@/Modules/Product/frontend/components/products/ProductCard';
 import type { Product } from '@/Modules/Product/frontend/types/products/product';
@@ -122,6 +126,11 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
     const phone = usePage<{
         configuration?: { configuration?: { phone?: string | null } };
     }>().props.configuration?.configuration?.phone;
+    const whatsappUrl = buildWhatsAppEnquiryUrl({
+        phone,
+        name: product.name,
+        path: `/products/${product.slug}`,
+    });
 
     const [imageFailed, setImageFailed] = useState(false);
     const showImage = Boolean(product.image_url) && !imageFailed;
@@ -353,7 +362,7 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
                                 )}
                             </div>
 
-                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                                 <Link
                                     href={CONTACT_URL}
                                     className="group inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-colors hover:bg-primary-700 sm:text-base"
@@ -362,6 +371,20 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
                                     Ask about this product
                                     <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                                 </Link>
+                                {whatsappUrl && (
+                                    <a
+                                        href={whatsappUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#1da851] px-6 text-sm font-semibold whitespace-nowrap text-white transition-colors duration-300 hover:bg-[#189447] sm:text-base"
+                                    >
+                                        <FaWhatsapp
+                                            aria-hidden="true"
+                                            className="h-5 w-5"
+                                        />
+                                        Ask on WhatsApp
+                                    </a>
+                                )}
                                 {phone && (
                                     <a
                                         href={`tel:${phone.replace(/\s/g, '')}`}
