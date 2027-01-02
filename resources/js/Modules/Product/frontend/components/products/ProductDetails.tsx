@@ -267,20 +267,20 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
                     </nav>
 
                     <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
-                        {/* Media: stays in view on desktop while a long overview scrolls. */}
+                        {/* Media: stays in view on desktop while a long overview scrolls. The frame takes the image's own shape, so there is no gap around it and nothing is cropped. */}
                         <div className="lg:sticky lg:top-28 lg:col-span-6 lg:self-start">
-                            <div className="relative aspect-square overflow-hidden rounded-3xl bg-gradient-to-b from-gray-50 to-gray-100 ring-1 ring-gray-200/80 sm:aspect-[4/3]">
+                            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-gray-50 to-gray-100 ring-1 ring-gray-200/80">
                                 {showImage ? (
                                     <img
                                         src={product.image_url ?? undefined}
                                         alt={product.name}
                                         onError={() => setImageFailed(true)}
-                                        className="h-full w-full object-contain p-8 sm:p-12"
+                                        className="block [aspect-ratio:auto_3/2] h-auto max-h-[40rem] w-full bg-white object-contain"
                                     />
                                 ) : (
                                     <div
                                         aria-hidden="true"
-                                        className="relative grid h-full w-full place-items-center"
+                                        className="relative grid aspect-square w-full place-items-center sm:aspect-[4/3]"
                                     >
                                         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(1_50_138/0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgb(1_50_138/0.07)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)] bg-[size:40px_40px]" />
                                         <div className="absolute top-1/2 left-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-electric-400/15 blur-3xl" />
@@ -289,11 +289,6 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({
                                             className="relative h-28 w-28 text-primary/25 sm:h-36 sm:w-36"
                                         />
                                     </div>
-                                )}
-                                {product.is_featured && (
-                                    <span className="absolute top-4 left-4 rounded-full bg-electric-500 px-3 py-1 text-xs font-semibold tracking-wide text-primary-950 uppercase">
-                                        Featured
-                                    </span>
                                 )}
                             </div>
                         </div>
